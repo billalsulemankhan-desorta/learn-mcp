@@ -81,6 +81,7 @@ export function registerCreateNote(server: McpServer, notesKv: KVNamespace): voi
       };
 
       await notesKv.put(`note:${id}`, JSON.stringify(note));
+      await server.sendResourceListChanged();
 
       return {
         content: [
