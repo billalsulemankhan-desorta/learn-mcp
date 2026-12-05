@@ -1,8 +1,13 @@
-﻿import { createMcpHandler } from "agents/mcp/server";
+﻿import { createMcpHandler } from "agents/mcp";
 import { createServer } from "./server";
 
-const handler = createMcpHandler(createServer);
+export interface Env {
+  NOTES: KVNamespace;
+}
 
 export default {
-  fetch: handler,
-} satisfies ExportedHandler;
+  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const server = createServer(env.NOTES);
+    return createMcpHandler(server)(request, env, ctx);
+  },
+};
