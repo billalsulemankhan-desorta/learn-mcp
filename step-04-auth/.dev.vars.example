@@ -1,0 +1,2 @@
+BETTER_AUTH_SECRET=dev-secret-change-this-to-a-32-char-secret
+BETTER_AUTH_URL=http://localhost:8787
