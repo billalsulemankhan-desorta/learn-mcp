@@ -1,0 +1,31 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-07",
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"d1_databases": [
+		{
+			"binding": "learn_mcp_step_06_auth",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "03d80b83-c536-4763-b766-81187dc42338",
+			"migrations_dir": "db/d1"
+		}
+	],
+	// The Worker reaches Neon only through Hyperdrive. Create the config and
+	// replace the id below with your own (see NOTES.md / the handoff commands):
+	//   npx wrangler hyperdrive create learn-mcp-step-06-db --connection-string "<Neon owner connection string>"
+	// Query caching MUST stay off: a cached answer does not see the per-request
+	// company setting and could hand one company another company's rows.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "213c7dddd08248aa921b56fa9eb1c077"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}
