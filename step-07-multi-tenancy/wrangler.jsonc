@@ -1,0 +1,44 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-07",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-07",
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"kv_namespaces": [
+		{
+			// Per-company settings cache, keyed org:<orgId>:settings.
+			"binding": "SETTINGS",
+			"id": "456b2db34b2443618f9b517d2ebe9262"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "learn_mcp_step_07_auth",
+			"database_name": "learn-mcp-step-07-auth",
+			"database_id": "8af90c9e-377a-4d88-9d3c-2cff2339df8e",
+			"migrations_dir": "db/d1"
+		}
+	],
+	// Shared tier: one Hyperdrive config in front of the shared Neon database.
+	// Enterprise tier: its own Hyperdrive config in front of its own Neon database.
+	// Create both, then replace the ids below (see NOTES.md):
+	//   npx wrangler hyperdrive create learn-mcp-step-07-shared --connection-string "<shared app_connector string>" --caching-disabled
+	//   npx wrangler hyperdrive create learn-mcp-step-07-enterprise --connection-string "<enterprise app_connector string>" --caching-disabled
+	// Query caching MUST stay off: a cached answer does not see the per-request
+	// company setting and could hand one company another company's rows.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "4ed3cef5d63d4a10858e6b1e17f252fc"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "c29a77fc311b410cb5e6a3ab3bf180d1"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}
