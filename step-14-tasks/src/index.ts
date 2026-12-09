@@ -8,9 +8,11 @@ import type { SettingsCache } from "./settings-cache";
 import { resolveTenantContext } from "./tenant";
 import { acceptInvitationPage, consentPage, signInPage } from "./pages";
 import { createServer } from "./server";
+import { processDeadLetterMessage, processImportMessage, type ImportConsumerEnv } from "./imports/consumer";
+import type { ImportMessage } from "./imports/imports";
 
 export interface Env {
-  learn_mcp_step_07_auth: D1Database;
+  learn_mcp_step_14_auth: D1Database;
   // Per-company settings cache (org:<orgId>:settings).
   SETTINGS: KVNamespace;
   // Shared tier and enterprise tier each have their own Hyperdrive config.
@@ -53,7 +55,7 @@ export default {
 
     // Health check (no DB touch) so deploys are easy to verify.
     if (url.pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true, step: "07" }), {
+      return new Response(JSON.stringify({ ok: true, step: "14" }), {
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -103,7 +105,7 @@ export default {
       async (mcpRequest, claims) => {
         // One tenant context per request: company from the verified token,
         // role and tier re-read from D1, so removal or demotion applies now.
-        const resolution = await resolveTenantContext(env.learn_mcp_step_07_auth, claims);
+        const resolution = await resolveTenantContext(env.learn_mcp_step_14_auth, claims);
         if (!resolution.ok) {
           return jsonRpcError(`Forbidden: ${resolution.reason}`, 403);
         }
@@ -111,7 +113,7 @@ export default {
         const handler = createMcpHandler(() =>
           createServer({
             authCtx: resolution.ctx,
-            db: env.learn_mcp_step_07_auth,
+            db: env.learn_mcp_step_14_auth,
             databases,
             settingsCache,
             directory,
@@ -124,4 +126,35 @@ export default {
 
     return protectedMcp(request);
   },
+
+  // Background consumer: the same Worker that serves /mcp processes import
+  // batches. Delivery is at least once, so every write is idempotent.
+  async queue(batch: MessageBatch<ImportMessage>, env: Env): Promise<void> {
+    if (batch.queue === "learn-mcp-step-14-order-imports-dlq") {
+      for (const message of batch.messages) {
+        try {
+          await processDeadLetterMessage(env as ImportConsumerEnv, message.body);
+          message.ack();
+        } catch (err) {
+          console.error("[queue] dead-letter message failed:", err);
+          message.retry();
+        }
+      }
+      return;
+    }
+
+    for (const message of batch.messages) {
+      try {
+        await processImportMessage(env as ImportConsumerEnv, message.body);
+        message.ack();
+      } catch (err) {
+        // Transient (database down, unexpected): retry, then the DLQ takes it.
+        console.error("[queue] import message failed, retrying:", err);
+        message.retry();
+      }
+    }
+  },
 };
+
+export { UserState } from "./durable/user-state";
+export { SalesReportWorkflow } from "./workflows/sales-report";

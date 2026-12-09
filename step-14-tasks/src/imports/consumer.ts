@@ -8,7 +8,7 @@ import { getImport, markImportRefused, canImportOrders, type ImportMessage } fro
 import { validateRow } from "./csv";
 
 export interface ImportConsumerEnv extends DataEnv {
-  learn_mcp_step_12_auth: D1Database;
+  learn_mcp_step_14_auth: D1Database;
 }
 
 /**
@@ -81,7 +81,7 @@ export async function processImportMessage(
   const record = await getImport(db, message.importId);
   if (!record) return "done";
 
-  const resolution = await resolveTenantEnvelope(env.learn_mcp_step_12_auth, {
+  const resolution = await resolveTenantEnvelope(env.learn_mcp_step_14_auth, {
     orgId: message.orgId,
     userId: message.userId,
     requestId: message.requestId,

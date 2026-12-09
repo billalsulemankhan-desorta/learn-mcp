@@ -9,7 +9,7 @@ export interface SalesReportParams extends TenantEnvelope {
 }
 
 export interface ReportWorkflowEnv extends DataEnv {
-  learn_mcp_step_13_auth: D1Database;
+  learn_mcp_step_14_auth: D1Database;
 }
 
 /**
@@ -68,7 +68,7 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<ReportWorkflowEnv, S
       // Authority at run time: the approver may have been demoted, and the
       // starter removed, since the event was queued.
       const decision = await decidePublish(
-        this.env.learn_mcp_step_13_auth,
+        this.env.learn_mcp_step_14_auth,
         orgId,
         approverId,
         userId,

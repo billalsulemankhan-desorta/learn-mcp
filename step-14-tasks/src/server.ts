@@ -39,7 +39,7 @@ const memberOutput = z.object({
 
 export function createServer(config: ServerConfig): McpServer {
   const server = new McpServer({
-    name: "learn-mcp-step-07",
+    name: "learn-mcp-step-14",
     version: "1.0.0",
   });
 
