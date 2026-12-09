@@ -50,7 +50,7 @@ describe("order CSV", () => {
       { product_name: "" },
       { quantity: "0" },
       { quantity: "1.5" },
-    ]) {
+    ] as Record<string, string>[]) {
       const result = validateRow(row(bad));
       expect(result.ok, JSON.stringify(bad)).toBe(false);
       if (!result.ok) expect(result.reason).toBeTruthy();

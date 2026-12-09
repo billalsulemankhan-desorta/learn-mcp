@@ -37,6 +37,9 @@ export async function readSettings(deps: CompanySettingsDeps): Promise<SettingsR
         currency: cached.currency,
         fiscal_year_start_month: cached.fiscal_year_start_month,
         sales_threshold: cached.sales_threshold,
+        sales_target: cached.sales_target,
+        product_terms: cached.product_terms,
+        signoff_steps: cached.signoff_steps,
         updated_at: "",
       },
       source: "cache",
@@ -48,6 +51,9 @@ export async function readSettings(deps: CompanySettingsDeps): Promise<SettingsR
     currency: settings.currency,
     fiscal_year_start_month: settings.fiscal_year_start_month,
     sales_threshold: settings.sales_threshold,
+    sales_target: settings.sales_target,
+    product_terms: settings.product_terms,
+    signoff_steps: settings.signoff_steps,
   });
   return { settings, source: "database" };
 }

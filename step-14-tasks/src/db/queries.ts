@@ -627,6 +627,9 @@ export interface CompanySettings {
   currency: string;
   fiscal_year_start_month: number;
   sales_threshold: string;
+  sales_target: string;
+  product_terms: string;
+  signoff_steps: string;
   updated_at: string;
 }
 
@@ -634,10 +637,16 @@ export interface CompanySettingsPatch {
   currency?: string;
   fiscalYearStartMonth?: number;
   salesThreshold?: number;
+  salesTarget?: number;
+  productTerms?: string;
+  signoffSteps?: string;
 }
 
+const SETTINGS_COLUMNS = `org_id, currency, fiscal_year_start_month, sales_threshold::text AS sales_threshold,
+         sales_target::text AS sales_target, product_terms, signoff_steps, updated_at::text AS updated_at`;
+
 const GET_COMPANY_SETTINGS_SQL = `
-  SELECT org_id, currency, fiscal_year_start_month, sales_threshold::text AS sales_threshold, updated_at::text AS updated_at
+  SELECT ${SETTINGS_COLUMNS}
   FROM sales.company_settings
   WHERE org_id = $1`;
 
@@ -646,18 +655,22 @@ const CREATE_DEFAULT_SETTINGS_SQL = `
   VALUES ($1)
   ON CONFLICT (org_id) DO UPDATE SET org_id = EXCLUDED.org_id
   WHERE sales.company_settings.org_id = $1
-  RETURNING org_id, currency, fiscal_year_start_month, sales_threshold::text AS sales_threshold, updated_at::text AS updated_at`;
+  RETURNING ${SETTINGS_COLUMNS}`;
 
 const UPDATE_COMPANY_SETTINGS_SQL = `
-  INSERT INTO sales.company_settings (org_id, currency, fiscal_year_start_month, sales_threshold)
-  VALUES ($1, COALESCE($2, 'PKR'), COALESCE($3, 7), COALESCE($4, 0))
+  INSERT INTO sales.company_settings
+    (org_id, currency, fiscal_year_start_month, sales_threshold, sales_target, product_terms, signoff_steps)
+  VALUES ($1, COALESCE($2, 'PKR'), COALESCE($3, 7), COALESCE($4, 0), COALESCE($5, 0), COALESCE($6, ''), COALESCE($7, ''))
   ON CONFLICT (org_id) DO UPDATE SET
     currency = COALESCE($2, sales.company_settings.currency),
     fiscal_year_start_month = COALESCE($3, sales.company_settings.fiscal_year_start_month),
     sales_threshold = COALESCE($4, sales.company_settings.sales_threshold),
+    sales_target = COALESCE($5, sales.company_settings.sales_target),
+    product_terms = COALESCE($6, sales.company_settings.product_terms),
+    signoff_steps = COALESCE($7, sales.company_settings.signoff_steps),
     updated_at = now()
   WHERE sales.company_settings.org_id = $1
-  RETURNING org_id, currency, fiscal_year_start_month, sales_threshold::text AS sales_threshold, updated_at::text AS updated_at`;
+  RETURNING ${SETTINGS_COLUMNS}`;
 
 /** Reads the company's settings, creating the default row on first use. */
 export async function getCompanySettings(db: DbConfig): Promise<CompanySettings> {
@@ -680,6 +693,9 @@ export async function updateCompanySettings(
       patch.currency ?? null,
       patch.fiscalYearStartMonth ?? null,
       patch.salesThreshold ?? null,
+      patch.salesTarget ?? null,
+      patch.productTerms ?? null,
+      patch.signoffSteps ?? null,
     ]);
     return res.rows[0];
   });

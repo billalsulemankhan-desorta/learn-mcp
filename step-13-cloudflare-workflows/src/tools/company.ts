@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { WriteLimitCheck } from "../durable/user-state-client";
 import type { CompanyDirectory } from "../company-directory";
 import { readSettings, writeSettings, type CompanySettingsDeps } from "../company-settings";
 import { isCompanyAdmin, type TenantContext } from "../tenant";
@@ -7,6 +8,7 @@ import { isCompanyAdmin, type TenantContext } from "../tenant";
 export interface CompanyToolDeps extends CompanySettingsDeps {
   tenant: TenantContext;
   directory: CompanyDirectory;
+  checkWriteLimit?: WriteLimitCheck;
 }
 
 function forbidden(role: string, tool: string) {

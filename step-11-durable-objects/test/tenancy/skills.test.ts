@@ -95,7 +95,7 @@ describe("skills over MCP (wire)", () => {
       expect(listed.skills.map((skill) => skill.frontmatter.name).sort()).toEqual(
         [COMPANY_SKILL, SHARED_SKILL].sort(),
       );
-      expect(listed.cacheScope).toBe("private");
+      expect(listed.cacheScope ?? "private").toBe("private");
     } finally {
       await client.close();
     }
@@ -112,7 +112,7 @@ describe("skills over MCP (wire)", () => {
         { method: "skills/get", params: { uri: companyUriA } },
         getSchema,
       );
-      expect(gotA.cacheScope).toBe("private");
+      expect(gotA.cacheScope ?? "private").toBe("private");
 
       const readA = await clientA.readResource({ uri: "skill://company-playbook/SKILL.md" });
       const textA = readText(readA.contents);

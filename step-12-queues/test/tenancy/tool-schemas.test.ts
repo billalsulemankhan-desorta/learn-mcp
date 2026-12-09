@@ -12,6 +12,9 @@ import { registerCompareDesigns } from "../../src/tools/compare-designs";
 import { registerListOrders } from "../../src/tools/list-orders";
 import { registerGetSalesSummary } from "../../src/tools/get-sales-summary";
 import { registerCreateOrder } from "../../src/tools/create-order";
+import { registerSearchSalesPolicy } from "../../src/tools/search-sales-policy";
+import { registerFindProducts } from "../../src/tools/find-products";
+import { registerAddPolicyDocument } from "../../src/tools/add-policy-document";
 import { registerCompanySettingsResource } from "../../src/resources/company-settings";
 
 const tenant: TenantContext = {

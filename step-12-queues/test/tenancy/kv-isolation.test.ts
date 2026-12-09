@@ -35,6 +35,12 @@ const ctxA: TenantContext = {
 
 const ctxB: TenantContext = { ...ctxA, orgId: "org-b", userId: "user-b" };
 
+const defaults = {
+  sales_target: "0.00",
+  product_terms: "",
+  signoff_steps: "",
+};
+
 describe("settings cache keys", () => {
   it("are company-scoped, so two companies never share an entry", () => {
     expect(settingsCacheKey(ctxA)).toBe("org:org-a:settings");
@@ -47,6 +53,7 @@ describe("settings cache keys", () => {
       currency: "USD",
       fiscal_year_start_month: 1,
       sales_threshold: "999.00",
+      ...defaults,
     });
 
     expect(await readSettingsCache(cache, ctxA)).toBeNull();
@@ -59,11 +66,13 @@ describe("settings cache keys", () => {
       currency: "PKR",
       fiscal_year_start_month: 7,
       sales_threshold: "0.00",
+      ...defaults,
     });
     await writeSettingsCache(cache, ctxB, {
       currency: "USD",
       fiscal_year_start_month: 1,
       sales_threshold: "5.00",
+      ...defaults,
     });
 
     await clearSettingsCache(cache, ctxA);
