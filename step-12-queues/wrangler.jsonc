@@ -1,0 +1,92 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-12",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-07",
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "kv_namespaces": [
+    {
+      // Per-company settings cache, keyed org:<orgId>:settings.
+      "binding": "SETTINGS",
+      "id": "90d4d1bb0548489eb32ed5ac47138838"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "learn_mcp_step_12_auth",
+      "database_name": "learn-mcp-step-12-auth",
+      "database_id": "645e5532-b7ad-49f8-9f90-1f69456e8df2",
+      "migrations_dir": "db/d1"
+    }
+  ],
+  // Shared tier: one Hyperdrive config in front of the shared Neon database.
+  // Enterprise tier: its own Hyperdrive config in front of its own Neon database.
+  // Create both, then replace the ids below (see NOTES.md):
+  //   npx wrangler hyperdrive create learn-mcp-step-12-shared --connection-string "<shared app_connector string>" --caching-disabled
+  //   npx wrangler hyperdrive create learn-mcp-step-12-enterprise --connection-string "<enterprise app_connector string>" --caching-disabled
+  // Query caching MUST stay off: a cached answer does not see the per-request
+  // company setting and could hand one company another company's rows.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "11111111111111111111111111111111"
+    }
+  ],
+  // Per-user draft orders and exact rate-limit counters.
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    }
+  ],
+  // The import queue: this Worker is both producer and consumer.
+  // Create both queues first (see NOTES.md):
+  //   npx wrangler queues create learn-mcp-step-12-order-imports
+  //   npx wrangler queues create learn-mcp-step-12-order-imports-dlq
+  "queues": {
+    "producers": [
+      {
+        "binding": "IMPORT_QUEUE",
+        "queue": "learn-mcp-step-12-order-imports"
+      }
+    ],
+    "consumers": [
+      {
+        // One message is one batch of up to 50 CSV rows.
+        "queue": "learn-mcp-step-12-order-imports",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+      },
+      {
+        // A consumer for the DLQ, so an import whose messages ran out of
+        // retries still finishes (marked failed) instead of waiting forever.
+        "queue": "learn-mcp-step-12-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_retries": 1
+      }
+    ]
+  },
+  // bge-m3 embeddings (1,024 dimensions) for passages, products and questions.
+  "ai": {
+    "binding": "AI"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

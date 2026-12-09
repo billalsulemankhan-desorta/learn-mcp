@@ -1,0 +1,48 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "predev": "npm run build:all",
+    "typecheck": "wrangler types && tsc",
+    "pretypecheck": "npm run build:all",
+    "test": "vitest run",
+    "pretest": "npm run build:all",
+    "deploy": "wrangler deploy",
+    "predeploy": "npm run build:all",
+    "build:widgets": "node scripts/build-widgets.mjs",
+    "build:skills": "node scripts/build-skills.mjs",
+    "build:all": "npm run build:widgets && npm run build:skills",
+    "migrate": "node --import tsx scripts/migrate.ts",
+    "migrate:all": "node --import tsx scripts/migrate-all.ts",
+    "seed:company": "node --import tsx scripts/seed-company.ts"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "^1.7.30",
+    "@better-auth/mcp": "^1.7.30",
+    "@better-auth/oauth-provider": "^1.7.30",
+    "@better-auth/sso": "^1.7.30",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "^1.7.30",
+    "pg": "^8.16.3",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "26.6.11",
+    "@types/pg": "^8.15.5",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^16.5.0",
+    "kysely": "^0.29.9",
+    "tsx": "^4.20.5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "^4.171.0"
+  }
+}
