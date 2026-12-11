@@ -10,14 +10,14 @@
     {
       // Per-company settings cache, keyed org:<orgId>:settings.
       "binding": "SETTINGS",
-      "id": "bd6a5e5c10104584bfa8deb081554666"
+      "id": "d636b1d962ae49b387d8f0afd426c913"
     }
   ],
   "d1_databases": [
     {
       "binding": "learn_mcp_step_11_auth",
       "database_name": "learn-mcp-step-11-auth",
-      "database_id": "2545c0ff-4720-4aee-91e0-ed31e85749ca",
+      "database_id": "a6fbb597-38cd-4503-9113-d1666bdf89fe",
       "migrations_dir": "db/d1"
     }
   ],
@@ -31,11 +31,13 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000"
+      // Reused from step 10: the same shared Neon database (one branch per step
+      // is the rule; this step adds no schema of its own beyond Durable Objects).
+      "id": "aea433c4c3384a898b820ed77311246e"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "11111111111111111111111111111111"
+      "id": "f356b0e290ff469bbfc5669aa505d31a"
     }
   ],
   // Per-user draft orders and exact rate-limit counters.

@@ -1,0 +1,68 @@
+{
+  "thresholds": {
+    "foundInTop3": 0.8,
+    "abstainAccuracy": 1.0
+  },
+  "questions": [
+    {
+      "company": "A",
+      "question": "What is the maximum discount for a new customer?",
+      "expect": { "document": "discounts", "line": 1 }
+    },
+    {
+      "company": "A",
+      "question": "Can a customer with a year of history get a bigger discount?",
+      "expect": { "document": "discounts", "line": 2 }
+    },
+    {
+      "company": "A",
+      "question": "Can I return unopened goods after 30 days?",
+      "expect": { "document": "returns", "line": 1 }
+    },
+    {
+      "company": "A",
+      "question": "What happens if a delivery arrives damaged?",
+      "expect": { "document": "returns", "line": 3 }
+    },
+    {
+      "company": "A",
+      "question": "When does a new customer get thirty-day credit?",
+      "expect": { "document": "credit-terms", "line": 2 }
+    },
+    {
+      "company": "A",
+      "question": "Do you offer free installation for cold storage rooms?",
+      "expect": "abstain"
+    },
+    {
+      "company": "B",
+      "question": "What is the maximum discount for a new customer?",
+      "expect": { "document": "discounts", "line": 1 }
+    },
+    {
+      "company": "B",
+      "question": "How long does a loyalty customer need to wait for 12%?",
+      "expect": { "document": "discounts", "line": 2 }
+    },
+    {
+      "company": "B",
+      "question": "How many days do I have to return unopened goods?",
+      "expect": { "document": "returns", "line": 1 }
+    },
+    {
+      "company": "B",
+      "question": "How quickly must a damaged delivery be reported?",
+      "expect": { "document": "returns", "line": 3 }
+    },
+    {
+      "company": "B",
+      "question": "Who is eligible for 45-day credit?",
+      "expect": { "document": "credit-terms", "line": 2 }
+    },
+    {
+      "company": "B",
+      "question": "Is there a warranty on used forklifts?",
+      "expect": "abstain"
+    }
+  ]
+}

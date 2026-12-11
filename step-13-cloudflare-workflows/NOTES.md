@@ -12,7 +12,7 @@ https://learn-mcp-step-13.bilal-mcp.workers.dev/mcp
   3. save the summary and wait for approval,
   4. publish or refuse after re-checking authority.
 - `sales.reports` (`db/migrations/0011_reports.sql`) under forced RLS.
-- Tools: `start_sales_report` (returns the run/report id at once), `get_report_status` (Workflow status, error, summary) and admin-only `approve_report` (sends the `report.approved` event).
+- Tools: `start_sales_report` (returns the run/report id at once), `get_report_status` (Workflow status, error, summary) and admin-only `approve_report` (sends the `report-approved` event).
 - The Workflow waits with `step.waitForEvent` (24 h timeout, no CPU while waiting). The publish step re-reads D1: the approver must still be an admin and the starter still a member, or the report is marked refused with a reason.
 
 ## Why each step is safe to retry

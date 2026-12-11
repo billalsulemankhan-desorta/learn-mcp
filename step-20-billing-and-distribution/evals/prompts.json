@@ -1,0 +1,280 @@
+{
+  "about": "32 realistic prompts for the Stockroom sales assistant. Each one names the tool (and arguments) a good answer starts with, and the widget when the tool has one. The overlap of several candidates is expected: that is what the eval measures.",
+  "prompts": [
+    {
+      "id": "orders-recent",
+      "persona": "sales manager",
+      "prompt": "Show me our latest orders, newest first. Just the first few.",
+      "expect": {
+        "tool": "list_orders",
+        "widget": "ui://stockroom/orders-table.html"
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "orders-by-customer",
+      "persona": "sales staff",
+      "prompt": "Which orders did Karachi Foods place? Their name is Karachi Foods.",
+      "expect": {
+        "tool": "list_orders",
+        "argumentKeys": ["customer"],
+        "widget": "ui://stockroom/orders-table.html"
+      }
+    },
+    {
+      "id": "summary-by-month",
+      "persona": "sales manager",
+      "prompt": "How did our revenue trend month by month this year?",
+      "expect": {
+        "tool": "get_sales_summary",
+        "arguments": { "groupBy": "month" },
+        "widget": "ui://stockroom/sales-chart.html"
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "question-monthly-revenue",
+      "persona": "sales manager",
+      "prompt": "What was our monthly revenue? Show it as a table.",
+      "expect": {
+        "tool": "answer_business_question",
+        "arguments": { "question": "monthly_revenue" }
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "create-order",
+      "persona": "sales staff",
+      "prompt": "Put in an order for karachi@example.com, paid in cash, rep Ayesha: 2 units of Basmati Rice 5kg.",
+      "expect": {
+        "tool": "create_order",
+        "argumentKeys": ["customerEmail", "paymentMethod", "items"],
+        "arguments": { "paymentMethod": "Cash" },
+        "widget": "ui://stockroom/order-form.html"
+      }
+    },
+    {
+      "id": "add-to-draft",
+      "persona": "sales staff",
+      "prompt": "Start a draft order: 5 units of Sugar 1kg for karachi@example.com.",
+      "expect": {
+        "tool": "add_to_draft",
+        "argumentKeys": ["productName", "quantity"],
+        "arguments": { "quantity": 5 }
+      }
+    },
+    {
+      "id": "view-draft",
+      "persona": "sales staff",
+      "prompt": "What is in my draft order right now?",
+      "expect": { "tool": "view_draft" }
+    },
+    {
+      "id": "submit-draft",
+      "persona": "sales staff",
+      "prompt": "Save my draft as a real order.",
+      "expect": { "tool": "submit_draft" }
+    },
+    {
+      "id": "clear-draft",
+      "persona": "sales staff",
+      "prompt": "Throw away my draft order.",
+      "expect": { "tool": "clear_draft" }
+    },
+    {
+      "id": "find-products",
+      "persona": "sales staff",
+      "prompt": "Find something for keeping vaccines cold.",
+      "expect": {
+        "tool": "find_products",
+        "argumentKeys": ["query"]
+      }
+    },
+    {
+      "id": "search-policy",
+      "persona": "sales staff",
+      "prompt": "Can a new customer get a 15% discount?",
+      "expect": {
+        "tool": "search_sales_policy",
+        "argumentKeys": ["question"]
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "describe-schema",
+      "persona": "sales staff",
+      "prompt": "What tables and columns does our sales database have?",
+      "expect": { "tool": "describe_schema" },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "compare-designs",
+      "persona": "sales manager",
+      "prompt": "Compare the flat spreadsheet and the normalized tables for the Karachi Foods city question.",
+      "expect": {
+        "tool": "compare_designs",
+        "arguments": { "question": "customer_city" }
+      }
+    },
+    {
+      "id": "company-settings",
+      "persona": "sales manager",
+      "prompt": "What currency and sales threshold are we using?",
+      "expect": { "tool": "get_company_settings" },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "update-settings",
+      "persona": "sales manager",
+      "prompt": "Set our company currency to USD.",
+      "expect": {
+        "tool": "update_company_settings",
+        "arguments": { "currency": "USD" }
+      }
+    },
+    {
+      "id": "my-companies",
+      "persona": "sales staff",
+      "prompt": "Which companies do I belong to?",
+      "expect": { "tool": "list_my_companies" }
+    },
+    {
+      "id": "invite-member",
+      "persona": "sales manager",
+      "prompt": "Invite sara@example.com to the company as a member.",
+      "expect": {
+        "tool": "invite_member",
+        "arguments": { "email": "sara@example.com", "role": "member" }
+      }
+    },
+    {
+      "id": "remove-member",
+      "persona": "sales manager",
+      "prompt": "Remove ali@example.com from the company.",
+      "expect": {
+        "tool": "remove_member",
+        "arguments": { "email": "ali@example.com" }
+      }
+    },
+    {
+      "id": "list-members",
+      "persona": "sales manager",
+      "prompt": "Who is in our company?",
+      "expect": { "tool": "list_company_members" }
+    },
+    {
+      "id": "subscribe-events",
+      "persona": "sales manager",
+      "prompt": "Subscribe me to order.created and sales.threshold_reached, delivered to my inbox.",
+      "expect": {
+        "tool": "subscribe_events",
+        "argumentKeys": ["subscriptions"]
+      }
+    },
+    {
+      "id": "unsubscribe-events",
+      "persona": "sales manager",
+      "prompt": "Unsubscribe me from order.created events.",
+      "expect": {
+        "tool": "unsubscribe_events",
+        "argumentKeys": ["eventTypes"]
+      }
+    },
+    {
+      "id": "check-event-inbox",
+      "persona": "sales staff",
+      "prompt": "Is there anything in my event inbox?",
+      "expect": { "tool": "check_event_inbox" }
+    },
+    {
+      "id": "recent-events",
+      "persona": "sales staff",
+      "prompt": "What's new? Show me the recent business events for our company.",
+      "expect": {
+        "tool": "list_recent_events",
+        "alsoAccept": ["check_event_inbox"]
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "import-orders",
+      "persona": "sales staff",
+      "prompt": "Import these orders: order_date,customer_email,payment_method,sales_rep,product_name,quantity\n2025-06-01,karachi@example.com,Cash,Ayesha,Basmati Rice 5kg,2",
+      "expect": {
+        "tool": "bulk_import_orders",
+        "argumentKeys": ["csv"]
+      }
+    },
+    {
+      "id": "import-status",
+      "persona": "sales staff",
+      "prompt": "What is the status of my last import?",
+      "expect": { "tool": "get_import_status" }
+    },
+    {
+      "id": "start-report",
+      "persona": "sales manager",
+      "prompt": "Start a year-end sales report for 2025.",
+      "expect": {
+        "tool": "start_sales_report",
+        "arguments": { "year": 2025 }
+      }
+    },
+    {
+      "id": "report-status",
+      "persona": "sales manager",
+      "prompt": "Is report 123e4567-e89b-12d3-a456-426614174000 finished yet?",
+      "expect": {
+        "tool": "get_report_status",
+        "argumentKeys": ["reportId"]
+      }
+    },
+    {
+      "id": "approve-report",
+      "persona": "sales manager",
+      "prompt": "Approve report 123e4567-e89b-12d3-a456-426614174000.",
+      "expect": {
+        "tool": "approve_report",
+        "argumentKeys": ["reportId"]
+      }
+    },
+    {
+      "id": "add-policy",
+      "persona": "sales manager",
+      "prompt": "Add a returns policy document with id 'returns' and title 'Returns Policy'. Content: 1. Unopened goods can be returned within 30 days. 2. Damaged deliveries must be reported within 48 hours.",
+      "expect": {
+        "tool": "add_policy_document",
+        "arguments": { "documentId": "returns", "title": "Returns Policy" },
+        "argumentKeys": ["content"]
+      }
+    },
+    {
+      "id": "no-tool",
+      "persona": "sales staff",
+      "prompt": "What will the weather in Karachi be tomorrow?",
+      "expect": {
+        "tool": null,
+        "note": "Nothing in the server answers this; the model should say so instead of calling a sales tool."
+      }
+    },
+    {
+      "id": "my-plan",
+      "persona": "company owner",
+      "prompt": "What plan are we on, and how much of this month's allowance have we used?",
+      "expect": {
+        "tool": "get_my_plan",
+        "widget": "ui://stockroom/my-plan.html"
+      }
+    },
+    {
+      "id": "upgrade-plan",
+      "persona": "company owner",
+      "prompt": "Upgrade our company to the Pro plan.",
+      "expect": {
+        "tool": "upgrade_plan",
+        "arguments": { "plan": "pro" },
+        "note": "The tool asks for payment through a URL-mode elicitation to Stripe; it never takes card details in the chat."
+      }
+    }
+  ]
+}

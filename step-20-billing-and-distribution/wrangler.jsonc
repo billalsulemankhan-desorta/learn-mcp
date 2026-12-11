@@ -1,0 +1,411 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-20",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-09",
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "kv_namespaces": [
+    {
+      // Per-company settings cache, keyed org:<orgId>:settings.
+      // TODO: create your own (npx wrangler kv namespace create learn-mcp-step-20-settings) and paste the id.
+      "binding": "SETTINGS",
+      "id": "b38333dbbd824481ae27c54a908436a7"
+    }
+  ],
+  "d1_databases": [
+    {
+      // TODO: create your own (npx wrangler d1 create learn-mcp-step-20-auth) and paste the id.
+      "binding": "learn_mcp_step_20_auth",
+      "database_name": "learn-mcp-step-20-auth",
+      "database_id": "ff56e9c1-f941-43b7-9a67-10c1e4889096",
+      "migrations_dir": "db/d1"
+    }
+  ],
+  // Shared tier: one Hyperdrive config in front of the shared Neon database.
+  // Enterprise tier: its own Hyperdrive config in front of its own Neon database.
+  // Create both, then replace the ids below (see NOTES.md):
+  //   npx wrangler hyperdrive create learn-mcp-step-20-shared --connection-string "<shared app_connector string>" --caching-disabled
+  //   npx wrangler hyperdrive create learn-mcp-step-20-enterprise --connection-string "<enterprise app_connector string>" --caching-disabled
+  // Query caching MUST stay off: a cached answer does not see the per-request
+  // company setting and could hand one company another company's rows.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "aea433c4c3384a898b820ed77311246e"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "f356b0e290ff469bbfc5669aa505d31a"
+    }
+  ],
+  // Per-user draft orders and exact rate-limit counters, plus the per-company
+  // monthly usage counter (one object per company, named org:<orgId>).
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      },
+      {
+        "name": "COMPANY_USAGE",
+        "class_name": "CompanyUsage"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    },
+    {
+      // Added in step 20: the usage counter is its own class and namespace.
+      "tag": "v2",
+      "new_sqlite_classes": ["CompanyUsage"]
+    }
+  ],
+  // The import queue: this Worker is both producer and consumer.
+  // Create both queues first (see NOTES.md):
+  //   npx wrangler queues create learn-mcp-step-20-order-imports
+  //   npx wrangler queues create learn-mcp-step-20-order-imports-dlq
+  "queues": {
+    "producers": [
+      {
+        "binding": "IMPORT_QUEUE",
+        "queue": "learn-mcp-step-20-order-imports"
+      },
+      {
+        // Business events written to the outbox by create_order.
+        "binding": "EVENT_QUEUE",
+        "queue": "learn-mcp-step-20-events"
+      }
+    ],
+    "consumers": [
+      {
+        // One message is one batch of up to 50 CSV rows.
+        "queue": "learn-mcp-step-20-order-imports",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-20-order-imports-dlq"
+      },
+      {
+        // A consumer for the DLQ, so an import whose messages ran out of
+        // retries still finishes (marked failed) instead of waiting forever.
+        "queue": "learn-mcp-step-20-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_retries": 1
+      },
+      {
+        // Event fan-out: slow webhooks never block the tool that wrote the event.
+        "queue": "learn-mcp-step-20-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-20-events-dlq"
+      },
+      {
+        // Give up on an event after repeated webhook failures, and say so.
+        "queue": "learn-mcp-step-20-events-dlq",
+        "max_batch_size": 10,
+        "max_retries": 1
+      }
+    ]
+  },
+  // Year-end sales report jobs: durable steps, a wait for approval, a status to check.
+  "workflows": [
+    {
+      "name": "learn-mcp-step-20-sales-report",
+      "binding": "SALES_REPORT",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  // bge-m3 embeddings (1,024 dimensions) for passages, products and questions.
+  "ai": {
+    "binding": "AI"
+  },
+  // Workers Logs (console.log lines, searchable) and Workers traces (spans).
+  // Keep every request while learning; lower the sampling rates when traffic
+  // grows, because stored logs and traces are billed.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // Deployed environments. The top-level config above is local dev.
+  //   npm run deploy:staging     -> learn-mcp-step-20-staging
+  //   npm run deploy:production  -> learn-mcp-step-20-production
+  //
+  // Bindings, vars and secrets are NOT inherited from the top level (Wrangler
+  // rule), so each environment repeats them. Give every environment its own
+  // resources: a shared queue name would let one environment consume another
+  // environment's messages, and a shared database would mix their data.
+  // DEPLOYMENT.md walks through creating them.
+  // ---------------------------------------------------------------------------
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-20-staging",
+      // workers.dev is enough for staging. Add a Custom Domain when you own one:
+      // "routes": [{ "pattern": "mcp-staging.yourdomain.com", "custom_domain": true }],
+      "workers_dev": true,
+      "vars": {
+        // Must match the URL clients use for OAuth: the custom domain once you add one.
+        "BETTER_AUTH_URL": "https://learn-mcp-step-20-staging.YOUR-SUBDOMAIN.workers.dev"
+      },
+      "kv_namespaces": [
+        {
+          // TODO: npx wrangler kv namespace create learn-mcp-step-20-staging-settings
+          "binding": "SETTINGS",
+          "id": "00000000000000000000000000000000"
+        }
+      ],
+      "d1_databases": [
+        {
+          // TODO: npx wrangler d1 create learn-mcp-step-20-staging-auth
+          "binding": "learn_mcp_step_20_auth",
+          "database_name": "learn-mcp-step-20-staging-auth",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "db/d1"
+        }
+      ],
+      // A Neon branch per environment, each behind its own Hyperdrive configs:
+      //   npx wrangler hyperdrive create learn-mcp-step-20-staging-shared --connection-string "<staging shared app_connector string>" --caching-disabled
+      //   npx wrangler hyperdrive create learn-mcp-step-20-staging-enterprise --connection-string "<staging enterprise app_connector string>" --caching-disabled
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "00000000000000000000000000000000"
+        },
+        {
+          "binding": "HYPERDRIVE_ENTERPRISE",
+          "id": "00000000000000000000000000000001"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "USER_STATE",
+            "class_name": "UserState"
+          },
+          {
+            "name": "COMPANY_USAGE",
+            "class_name": "CompanyUsage"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": ["UserState"]
+        },
+        {
+          "tag": "v2",
+          "new_sqlite_classes": ["CompanyUsage"]
+        }
+      ],
+      // Environment-prefixed queue names, so this Worker consumes only its own.
+      // Create them first:
+      //   npx wrangler queues create learn-mcp-step-20-staging-order-imports
+      //   npx wrangler queues create learn-mcp-step-20-staging-order-imports-dlq
+      //   npx wrangler queues create learn-mcp-step-20-staging-events
+      //   npx wrangler queues create learn-mcp-step-20-staging-events-dlq
+      "queues": {
+        "producers": [
+          {
+            "binding": "IMPORT_QUEUE",
+            "queue": "learn-mcp-step-20-staging-order-imports"
+          },
+          {
+            "binding": "EVENT_QUEUE",
+            "queue": "learn-mcp-step-20-staging-events"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "learn-mcp-step-20-staging-order-imports",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "dead_letter_queue": "learn-mcp-step-20-staging-order-imports-dlq"
+          },
+          {
+            "queue": "learn-mcp-step-20-staging-order-imports-dlq",
+            "max_batch_size": 10,
+            "max_retries": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-staging-events",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "dead_letter_queue": "learn-mcp-step-20-staging-events-dlq"
+          },
+          {
+            "queue": "learn-mcp-step-20-staging-events-dlq",
+            "max_batch_size": 10,
+            "max_retries": 1
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "learn-mcp-step-20-staging-sales-report",
+          "binding": "SALES_REPORT",
+          "class_name": "SalesReportWorkflow"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      // Deploy fails early when a secret is missing, instead of a 500 later:
+      //   npx wrangler secret put BETTER_AUTH_SECRET --env staging
+      //   npx wrangler secret put REQUEST_STATE_SECRET --env staging
+      // Stripe is optional (the server runs on the free plan without it) and
+      // always in TEST mode here. Never commit a key:
+      //   npx wrangler secret put STRIPE_SECRET_KEY --env staging
+      //   npx wrangler secret put STRIPE_WEBHOOK_SECRET --env staging
+      //   npx wrangler secret put STRIPE_PRICE_PRO --env staging
+      //   npx wrangler secret put STRIPE_PRICE_TEAM --env staging
+      // For a ChatGPT directory listing add a var "UPGRADE_LINKS": "off".
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "REQUEST_STATE_SECRET"]
+      }
+    },
+    "production": {
+      "name": "learn-mcp-step-20-production",
+      // Custom Domain for paying customers, once you own a domain:
+      // "routes": [{ "pattern": "mcp.yourdomain.com", "custom_domain": true }],
+      // Then set workers_dev to false so the domain is the only public URL.
+      "workers_dev": true,
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-20-production.YOUR-SUBDOMAIN.workers.dev"
+      },
+      "kv_namespaces": [
+        {
+          // TODO: npx wrangler kv namespace create learn-mcp-step-20-production-settings
+          "binding": "SETTINGS",
+          "id": "00000000000000000000000000000000"
+        }
+      ],
+      "d1_databases": [
+        {
+          // TODO: npx wrangler d1 create learn-mcp-step-20-production-auth
+          "binding": "learn_mcp_step_20_auth",
+          "database_name": "learn-mcp-step-20-production-auth",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "db/d1"
+        }
+      ],
+      // The production Neon branch gets its own Hyperdrive configs too:
+      //   npx wrangler hyperdrive create learn-mcp-step-20-production-shared --connection-string "<production shared app_connector string>" --caching-disabled
+      //   npx wrangler hyperdrive create learn-mcp-step-20-production-enterprise --connection-string "<production enterprise app_connector string>" --caching-disabled
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "00000000000000000000000000000000"
+        },
+        {
+          "binding": "HYPERDRIVE_ENTERPRISE",
+          "id": "00000000000000000000000000000001"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "USER_STATE",
+            "class_name": "UserState"
+          },
+          {
+            "name": "COMPANY_USAGE",
+            "class_name": "CompanyUsage"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": ["UserState"]
+        },
+        {
+          "tag": "v2",
+          "new_sqlite_classes": ["CompanyUsage"]
+        }
+      ],
+      // Create them first:
+      //   npx wrangler queues create learn-mcp-step-20-production-order-imports
+      //   npx wrangler queues create learn-mcp-step-20-production-order-imports-dlq
+      //   npx wrangler queues create learn-mcp-step-20-production-events
+      //   npx wrangler queues create learn-mcp-step-20-production-events-dlq
+      "queues": {
+        "producers": [
+          {
+            "binding": "IMPORT_QUEUE",
+            "queue": "learn-mcp-step-20-production-order-imports"
+          },
+          {
+            "binding": "EVENT_QUEUE",
+            "queue": "learn-mcp-step-20-production-events"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "learn-mcp-step-20-production-order-imports",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "dead_letter_queue": "learn-mcp-step-20-production-order-imports-dlq"
+          },
+          {
+            "queue": "learn-mcp-step-20-production-order-imports-dlq",
+            "max_batch_size": 10,
+            "max_retries": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-production-events",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "dead_letter_queue": "learn-mcp-step-20-production-events-dlq"
+          },
+          {
+            "queue": "learn-mcp-step-20-production-events-dlq",
+            "max_batch_size": 10,
+            "max_retries": 1
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "learn-mcp-step-20-production-sales-report",
+          "binding": "SALES_REPORT",
+          "class_name": "SalesReportWorkflow"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      //   npx wrangler secret put BETTER_AUTH_SECRET --env production
+      //   npx wrangler secret put REQUEST_STATE_SECRET --env production
+      //   npx wrangler secret put STRIPE_SECRET_KEY --env production
+      //   npx wrangler secret put STRIPE_WEBHOOK_SECRET --env production
+      //   npx wrangler secret put STRIPE_PRICE_PRO --env production
+      //   npx wrangler secret put STRIPE_PRICE_TEAM --env production
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "REQUEST_STATE_SECRET"]
+      }
+    }
+  }
+}
+
+

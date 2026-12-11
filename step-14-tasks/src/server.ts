@@ -14,6 +14,13 @@ import { registerCompareDesigns } from "./tools/compare-designs";
 import { registerListOrders } from "./tools/list-orders";
 import { registerGetSalesSummary } from "./tools/get-sales-summary";
 import { registerCreateOrder } from "./tools/create-order";
+import { registerBulkImportOrders } from "./tools/bulk-import-orders";
+import { registerGetImportStatus } from "./tools/get-import-status";
+import { registerReportTools } from "./tools/reports";
+import { registerDraftTools } from "./tools/draft";
+import { makeWriteLimitCheck, type UserStateStub } from "./durable/user-state-client";
+import type { ImportMessage } from "./imports/imports";
+import type { SalesReportParams } from "./workflows/sales-report";
 import type { DbConfig } from "./db/queries";
 
 export interface ServerConfig {
@@ -23,6 +30,12 @@ export interface ServerConfig {
   databases: TenantDatabases;
   settingsCache: SettingsCache;
   directory: CompanyDirectory;
+  /** The import queue the bulk import tool produces to. */
+  importQueue: Queue<ImportMessage>;
+  /** Durable report jobs: the tools start them and check their status. */
+  salesReport: Workflow<SalesReportParams>;
+  /** The signed-in user's Durable Object: draft orders and rate limits. */
+  userState: UserStateStub;
 }
 
 const memberSchema = z.object({
@@ -64,6 +77,26 @@ export function createServer(config: ServerConfig): McpServer {
   registerGetSalesSummary(server, db);
   // The one write tool: validated, transactional, tenant-scoped.
   registerCreateOrder(server, db);
+
+  // Background work: imports run in the queue consumer, reports in a Workflow.
+  registerGetImportStatus(server, db);
+  registerBulkImportOrders(server, {
+    db,
+    tenant: config.authCtx,
+    queue: config.importQueue,
+  });
+  registerReportTools(server, {
+    db,
+    tenant: config.authCtx,
+    workflow: config.salesReport,
+  });
+
+  // Draft-order tools backed by the per-user Durable Object.
+  registerDraftTools(server, {
+    db,
+    userState: config.userState,
+    checkWriteLimit: makeWriteLimitCheck(config.userState),
+  });
 
   // Company settings, members and switching (all tenant-scoped).
   registerCompanyTools(server, {

@@ -34,7 +34,7 @@ function fakeD1(
 function env(member: { role: string; tier: string; database_binding: string } | null): ImportConsumerEnv {
   return {
     DATABASE_URL: connectionString,
-    learn_mcp_step_12_auth: fakeD1(member),
+    learn_mcp_step_13_auth: fakeD1(member),
   };
 }
 
@@ -138,3 +138,4 @@ maybe("import consumer (real Postgres)", () => {
     expect(imported).toBe(1);
   });
 });
+

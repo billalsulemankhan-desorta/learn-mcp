@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { DbConfig } from "../db/queries";
 import { getReport, createReport } from "../reports/reports";
 import type { SalesReportParams } from "../workflows/sales-report";
+import { REPORT_APPROVAL_EVENT } from "../workflows/events";
 import { isCompanyAdmin, type TenantContext } from "../tenant";
 
 export interface ReportToolDeps {
@@ -141,7 +142,8 @@ export function registerReportTools(server: McpServer, deps: ReportToolDeps): vo
 
       const instance = await deps.workflow.get(reportId);
       await instance.sendEvent({
-        type: "report.approved",
+        // The same constant the Workflow waits on; no dot is allowed.
+        type: REPORT_APPROVAL_EVENT,
         payload: { approverId: tenant.userId },
       });
 

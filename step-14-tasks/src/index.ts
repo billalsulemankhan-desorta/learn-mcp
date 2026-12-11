@@ -10,6 +10,8 @@ import { acceptInvitationPage, consentPage, signInPage } from "./pages";
 import { createServer } from "./server";
 import { processDeadLetterMessage, processImportMessage, type ImportConsumerEnv } from "./imports/consumer";
 import type { ImportMessage } from "./imports/imports";
+import { getUserState } from "./durable/user-state-client";
+import type { SalesReportParams } from "./workflows/sales-report";
 
 export interface Env {
   learn_mcp_step_14_auth: D1Database;
@@ -20,6 +22,12 @@ export interface Env {
   HYPERDRIVE_ENTERPRISE?: { connectionString: string };
   // Local scripts and tests only; not used by the deployed Worker.
   DATABASE_URL?: string;
+  // The import queue: this Worker is both producer and consumer.
+  IMPORT_QUEUE: Queue<ImportMessage>;
+  // Durable year-end report jobs, started by a tool and checked by another.
+  SALES_REPORT: Workflow<SalesReportParams>;
+  // Per-user Durable Object: draft orders and exact rate-limit counters.
+  USER_STATE: DurableObjectNamespace;
   // Wrangler secrets; local values live in .dev.vars (never committed).
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
@@ -75,6 +83,24 @@ export default {
 
     const auth = createAuth(env, baseUrl);
 
+    // Compatibility for MCP clients that probe well-known metadata at the
+    // origin instead of under the issuer's path. Better Auth serves it under
+    // /api/auth, and a 404 here can end the OAuth flow before it starts.
+    // Both forms are covered:
+    //   /.well-known/<name>            (bare)
+    //   /.well-known/<name>/api/auth   (RFC 8414 path insertion)
+    for (const prefix of [
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/openid-configuration",
+    ]) {
+      if (url.pathname === prefix || url.pathname === `${prefix}/api/auth`) {
+        const canonical = new URL(`/api/auth${prefix}`, url.origin);
+        return auth.handler(
+          new Request(canonical, { method: "GET", headers: request.headers }),
+        );
+      }
+    }
+
     if (url.pathname === "/consent") {
       return consentPage(request, auth);
     }
@@ -117,6 +143,10 @@ export default {
             databases,
             settingsCache,
             directory,
+            importQueue: env.IMPORT_QUEUE,
+            salesReport: env.SALES_REPORT,
+            // Named org:<orgId>:user:<userId> from the verified context.
+            userState: getUserState(env, resolution.ctx),
           }),
         );
         return handler(mcpRequest, env, ctx);

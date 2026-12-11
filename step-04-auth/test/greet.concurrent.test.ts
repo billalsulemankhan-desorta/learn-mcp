@@ -66,19 +66,20 @@ async function callTool<T = Record<string, unknown>>(
 describe("notes toolset with Workers KV", () => {
   it("creates, lists, gets, and deletes a note", async () => {
     // 1. Create a note
-    const created = await callTool<{ note: { id: string; account: string; content: string } }>(
+    // create_note requires a title and returns the new note's fields flat.
+    const created = await callTool<{ id: string; title: string; account: string | null }>(
       1,
       "create_note",
       {
+        title: "Karachi Foods follow-up",
         account: "Karachi Foods",
         content: "Called Ali, wants a price list on Friday",
-        category: "follow_up",
       },
     );
 
     expect(created.error).toBeUndefined();
     expect(created.result?.isError).toBeFalsy();
-    const noteId = created.result?.structuredContent?.note?.id;
+    const noteId = created.result?.structuredContent?.id;
     expect(noteId).toBeTruthy();
 
     // 2. List notes and verify the created note appears
@@ -112,7 +113,7 @@ describe("notes toolset with Workers KV", () => {
     const missing = await callTool(5, "get_note", { id: noteId });
     expect(missing.error).toBeUndefined();
     expect(missing.result?.isError).toBe(true);
-    expect(missing.result?.content[0]?.text).toMatch(/not found/i);
+    expect(missing.result?.content[0]?.text).toMatch(/no note found|not found/i);
   });
 
   it("handles concurrent note creation without mixing up responses", async () => {
@@ -120,10 +121,10 @@ describe("notes toolset with Workers KV", () => {
 
     const replies = await Promise.all(
       accounts.map((account, i) =>
-        callTool<{ note: { id: string; account: string } }>(100 + i, "create_note", {
+        callTool<{ id: string; account: string | null }>(100 + i, "create_note", {
+          title: `Sales visit: ${account}`,
           account,
           content: `Sales visit note for ${account}`,
-          category: "sales_call",
         }),
       ),
     );
@@ -131,7 +132,7 @@ describe("notes toolset with Workers KV", () => {
     replies.forEach((reply, i) => {
       expect(reply.error).toBeUndefined();
       expect(reply.result?.isError).toBeFalsy();
-      expect(reply.result?.structuredContent?.note?.account).toBe(accounts[i]);
+      expect(reply.result?.structuredContent?.account).toBe(accounts[i]);
     });
   });
 });

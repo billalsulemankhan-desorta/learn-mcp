@@ -191,6 +191,7 @@ maybe("cross-tenant suite (real Postgres)", () => {
       databases,
       settingsCache: memorySettings,
       directory: unusedDirectory,
+      embeddingEnv: { EMBEDDER: "test" },
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new McpClient({ name: "tenancy-test", version: "1.0.0" });

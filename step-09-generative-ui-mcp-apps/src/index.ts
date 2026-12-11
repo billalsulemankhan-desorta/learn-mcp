@@ -10,7 +10,7 @@ import { acceptInvitationPage, consentPage, signInPage } from "./pages";
 import { createServer } from "./server";
 
 export interface Env {
-  learn_mcp_step_07_auth: D1Database;
+  learn_mcp_step_09_auth: D1Database;
   // Per-company settings cache (org:<orgId>:settings).
   SETTINGS: KVNamespace;
   // Shared tier and enterprise tier each have their own Hyperdrive config.
@@ -53,7 +53,7 @@ export default {
 
     // Health check (no DB touch) so deploys are easy to verify.
     if (url.pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true, step: "07" }), {
+      return new Response(JSON.stringify({ ok: true, step: "09" }), {
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -103,7 +103,7 @@ export default {
       async (mcpRequest, claims) => {
         // One tenant context per request: company from the verified token,
         // role and tier re-read from D1, so removal or demotion applies now.
-        const resolution = await resolveTenantContext(env.learn_mcp_step_07_auth, claims);
+        const resolution = await resolveTenantContext(env.learn_mcp_step_09_auth, claims);
         if (!resolution.ok) {
           return jsonRpcError(`Forbidden: ${resolution.reason}`, 403);
         }
@@ -111,7 +111,7 @@ export default {
         const handler = createMcpHandler(() =>
           createServer({
             authCtx: resolution.ctx,
-            db: env.learn_mcp_step_07_auth,
+            db: env.learn_mcp_step_09_auth,
             databases,
             settingsCache,
             directory,

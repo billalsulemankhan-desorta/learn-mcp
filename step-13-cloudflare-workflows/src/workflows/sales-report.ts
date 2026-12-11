@@ -3,6 +3,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { resolveConnectionString, type DataEnv } from "../db/pg";
 import { decidePublish, summarizeYear, updateReport } from "../reports/reports";
 import type { TenantEnvelope } from "../tenant";
+import { REPORT_APPROVAL_EVENT } from "./events";
 
 export interface SalesReportParams extends TenantEnvelope {
   year: number;
@@ -49,7 +50,7 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<ReportWorkflowEnv, S
     let approverId: string | undefined;
     try {
       const approval = await step.waitForEvent("wait for approval", {
-        type: "report.approved",
+        type: REPORT_APPROVAL_EVENT,
         timeout: "24 hours",
       });
       approverId = (approval.payload as { approverId?: string } | undefined)?.approverId;

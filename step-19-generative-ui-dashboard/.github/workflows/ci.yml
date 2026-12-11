@@ -1,0 +1,172 @@
+# Runs on every push and pull request, then deploys.
+#
+#   push / PR      -> test (typecheck, tests, architecture check)
+#   push to main   -> deploy staging -> eval gate against staging
+#   manual approval -> deploy production (GitHub Environment "production")
+#
+# GitHub only runs workflows from .github/workflows/ at the repository root.
+# This file lives in the step folder so the step stays self-contained; copy it
+# to the root .github/workflows/ in your fork when you want it to run.
+#
+# Repository/environment settings this file expects:
+#   secrets.CLOUDFLARE_API_TOKEN, secrets.CLOUDFLARE_ACCOUNT_ID
+#   secrets.DATABASE_URL (the *staging* Neon owner string, so the
+#     cross-tenant integration tests really run against staging)
+#   secrets.TEST_CONNECTOR_DATABASE_URL (optional, a second test branch)
+#   vars.STAGING_MCP_URL, secrets.STAGING_MCP_TOKEN (for the eval gate)
+#   secrets.ANTHROPIC_API_KEY (the eval gate calls the Claude API)
+#   an Environment named "staging", and one named "production" with required
+#   reviewers: that reviewer click is the manual approval before production.
+name: ci
+
+on:
+  push:
+  pull_request:
+  # A manual run can redeploy production after a rollback or a hotfix.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-19-generative-ui-dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      # The Workers-runtime project runs with local bindings; the database
+      # integration tests run only when you add DATABASE_URL as a repository
+      # secret (they skip otherwise, which is not a pass for tenant isolation:
+      # add the secret to run the cross-tenant suite).
+      - run: npm test
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TEST_CONNECTOR_DATABASE_URL: ${{ secrets.TEST_CONNECTOR_DATABASE_URL }}
+
+      - run: npm run check:architecture
+
+      # Offline here: validates the 20 dashboard prompts against the catalogs.
+      # With the staging secrets it also checks the deployed surface.
+      - run: npm run evals:dashboard
+
+  deploy-staging:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: step-19-generative-ui-dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+
+      - run: npm ci
+
+      # Auth data first: the Worker needs its tables before it takes traffic.
+      - run: npm run d1:migrate:staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - run: npm run deploy:staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  eval-staging:
+    # The release gate: staging is live, so ask the eval set whether the model
+    # still picks the right tools. A drop below the minimum blocks production.
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-19-generative-ui-dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STAGING_MCP_URL: ${{ vars.STAGING_MCP_URL }}
+          STAGING_MCP_TOKEN: ${{ secrets.STAGING_MCP_TOKEN }}
+          # 90%: raise to 1 once the eval set is stable. Lower it only with a
+          # written reason in the release notes.
+          EVAL_MIN_PASS_RATE: "0.9"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: step-19-generative-ui-dashboard/evals/results-automated.md
+          if-no-files-found: ignore
+
+  deploy-production:
+    # Approved by hand: the "production" Environment requires a reviewer, so
+    # this job waits for that click after the eval gate passes.
+    needs: eval-staging
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: step-19-generative-ui-dashboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run d1:migrate:production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - run: npm run deploy:production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Record the deployed version so a rollback has a target.
+      - run: npx wrangler deployments list --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,41 @@
+# Runs on every push: the step's tests and the architecture check.
+#
+# GitHub only runs workflows from .github/workflows/ at the repository root.
+# This file lives in the step folder so the step stays self-contained; copy it
+# (and later steps' changes to it) to the root .github/workflows/ in your fork
+# when you want it to run. Step 18 extends it with staging and production deploys.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      # The Workers-runtime project runs with local bindings; the database
+      # integration tests run only when you add DATABASE_URL as a repository
+      # secret (they skip otherwise, which is not a pass for tenant isolation:
+      # add the secret to run the cross-tenant suite).
+      - run: npm test
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TEST_CONNECTOR_DATABASE_URL: ${{ secrets.TEST_CONNECTOR_DATABASE_URL }}
+
+      - run: npm run check:architecture

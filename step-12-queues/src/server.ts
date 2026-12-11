@@ -14,6 +14,9 @@ import { registerCompareDesigns } from "./tools/compare-designs";
 import { registerListOrders } from "./tools/list-orders";
 import { registerGetSalesSummary } from "./tools/get-sales-summary";
 import { registerCreateOrder } from "./tools/create-order";
+import { registerBulkImportOrders } from "./tools/bulk-import-orders";
+import { registerGetImportStatus } from "./tools/get-import-status";
+import type { ImportMessage } from "./imports/imports";
 import type { DbConfig } from "./db/queries";
 
 export interface ServerConfig {
@@ -23,6 +26,8 @@ export interface ServerConfig {
   databases: TenantDatabases;
   settingsCache: SettingsCache;
   directory: CompanyDirectory;
+  /** The import queue the bulk import tool produces to. */
+  importQueue: Queue<ImportMessage>;
 }
 
 const memberSchema = z.object({
@@ -39,7 +44,7 @@ const memberOutput = z.object({
 
 export function createServer(config: ServerConfig): McpServer {
   const server = new McpServer({
-    name: "learn-mcp-step-07",
+    name: "learn-mcp-step-12",
     version: "1.0.0",
   });
 
@@ -64,6 +69,15 @@ export function createServer(config: ServerConfig): McpServer {
   registerGetSalesSummary(server, db);
   // The one write tool: validated, transactional, tenant-scoped.
   registerCreateOrder(server, db);
+
+  // Background work: start an import and poll its status. The import itself
+  // runs in the queue consumer, never inside the tool call.
+  registerGetImportStatus(server, db);
+  registerBulkImportOrders(server, {
+    db,
+    tenant: config.authCtx,
+    queue: config.importQueue,
+  });
 
   // Company settings, members and switching (all tenant-scoped).
   registerCompanyTools(server, {

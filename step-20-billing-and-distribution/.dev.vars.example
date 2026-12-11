@@ -1,0 +1,42 @@
+# Local-only values. Never commit a real Neon connection string.
+# Copy this file to .dev.vars and fill in your own values.
+
+# Owner connection string: used by the migration runner, the seed script and
+# the integration tests. It can change the schema; the Worker never uses it.
+DATABASE_URL=postgresql://USER:PASSWORD@YOUR-NEON-HOST/neondb?sslmode=require
+
+# Connector connection string used by `npm run dev` through the HYPERDRIVE
+# binding's local connection string (read by wrangler from this variable).
+# It is the least-privilege app_connector role, with its password.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://app_connector:PASSWORD@YOUR-NEON-HOST/neondb?sslmode=require
+
+# Better Auth (D1) local dev secret. Generate a real one for your own .dev.vars.
+BETTER_AUTH_SECRET=dev-secret-change-this-to-a-32-char-secret
+BETTER_AUTH_URL=http://localhost:8787
+
+# Optional: a separate test database (a Neon branch made for the test run).
+# Falls back to DATABASE_URL when unset.
+# TEST_DATABASE_URL=postgresql://USER:PASSWORD@YOUR-NEON-TEST-BRANCH/neondb?sslmode=require
+
+# HMAC key for sealed elicitation confirmations (32+ characters).
+# Generate one: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+REQUEST_STATE_SECRET=change-this-to-a-32-character-secret
+
+# Stripe, TEST MODE ONLY. Copy the test keys from the Stripe dashboard
+# (Developers -> API keys) and the price ids from your test products.
+# Never put a live key here, and never commit this file.
+STRIPE_SECRET_KEY=sk_test_your_test_key
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
+STRIPE_PRICE_PRO=price_your_pro_price
+STRIPE_PRICE_TEAM=price_your_team_price
+# For a ChatGPT directory listing (no plan promotion inside the plugin):
+# UPGRADE_LINKS=off
+
+# The eval script (npm run evals) calls the Claude API, which costs a little.
+# Skip it (and do the manual pass) when you have no credits.
+ANTHROPIC_API_KEY=sk-ant-...
+# Your deployed staging server and an OAuth access token for it.
+STAGING_MCP_URL=https://learn-mcp-step-20.<your-subdomain>.workers.dev/mcp
+STAGING_MCP_TOKEN=...
+# Optional: override the model the eval uses.
+# EVAL_MODEL=claude-sonnet-4-5

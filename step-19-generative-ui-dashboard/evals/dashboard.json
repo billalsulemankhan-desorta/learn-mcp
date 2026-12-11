@@ -1,0 +1,214 @@
+{
+  "about": "20 realistic prompts for the intent-driven dashboard. Each one names the tool a good answer starts with (alsoAcceptTools lists equally good ones), the dashboard intent when that tool is get_sales_dashboard, and the widget(s) that should render. The manual pass in Claude and ChatGPT is recorded in dashboard-results.md.",
+  "prompts": [
+    {
+      "id": "overview-this-month",
+      "persona": "sales manager",
+      "prompt": "How are our sales doing this month?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "intent": "sales_overview",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "overview-quarter",
+      "persona": "sales manager",
+      "prompt": "Give me a quick overview of last quarter's sales.",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "intent": "sales_overview",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "forecast-next-month",
+      "persona": "sales manager",
+      "prompt": "What are we likely to sell next month?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "intent": "sales_forecast",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "forecast-run-rate",
+      "persona": "owner",
+      "prompt": "If sales keep up like this, what is next month's revenue?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "intent": "sales_forecast",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "products-top",
+      "persona": "sales manager",
+      "prompt": "Which products bring in the most revenue?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["get_sales_summary"],
+        "intent": "top_products",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "products-this-year",
+      "persona": "sales staff",
+      "prompt": "What were our best selling products this year?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["get_sales_summary"],
+        "intent": "top_products",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "customers-best",
+      "persona": "sales manager",
+      "prompt": "Who are our biggest customers?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["get_sales_summary"],
+        "intent": "best_customers",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "customers-repeat",
+      "persona": "owner",
+      "prompt": "Which customers spend the most with us?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["get_sales_summary"],
+        "intent": "best_customers",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "city-revenue",
+      "persona": "sales manager",
+      "prompt": "Which city brings in the most revenue?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["answer_business_question"],
+        "intent": "revenue_by_city",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "city-orders",
+      "persona": "sales staff",
+      "prompt": "Where are our customers buying from? Show it by city.",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["answer_business_question"],
+        "intent": "revenue_by_city",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "reps-ranking",
+      "persona": "sales manager",
+      "prompt": "How is each sales rep performing?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["answer_business_question"],
+        "intent": "sales_rep_performance",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "reps-best",
+      "persona": "owner",
+      "prompt": "Which sales rep sold the most?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["answer_business_question"],
+        "intent": "sales_rep_performance",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "payments-split",
+      "persona": "sales manager",
+      "prompt": "How do customers pay us?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["answer_business_question"],
+        "intent": "payment_methods",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "payments-cash",
+      "persona": "sales staff",
+      "prompt": "How much of our revenue is cash versus bank transfer?",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["answer_business_question"],
+        "intent": "payment_methods",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    },
+    {
+      "id": "orders-latest",
+      "persona": "sales staff",
+      "prompt": "Show me the latest orders.",
+      "expect": {
+        "tools": ["list_orders"],
+        "widgets": ["ui://stockroom/orders-table.html"]
+      }
+    },
+    {
+      "id": "orders-customer",
+      "persona": "sales staff",
+      "prompt": "What has Karachi Foods ordered?",
+      "expect": {
+        "tools": ["list_orders"],
+        "argumentKeys": ["customer"],
+        "widgets": ["ui://stockroom/orders-table.html"]
+      }
+    },
+    {
+      "id": "draft-view",
+      "persona": "sales staff",
+      "prompt": "What is in my draft order right now?",
+      "expect": {
+        "tools": ["view_draft"],
+        "widgets": ["ui://stockroom/draft-order.html"]
+      }
+    },
+    {
+      "id": "import-status",
+      "persona": "sales staff",
+      "prompt": "Did my last order import finish?",
+      "expect": {
+        "tools": ["get_import_status"],
+        "widgets": ["ui://stockroom/import-status.html"]
+      }
+    },
+    {
+      "id": "report-status",
+      "persona": "sales manager",
+      "prompt": "What is the status of report 123e4567-e89b-12d3-a456-426614174000?",
+      "expect": {
+        "tools": ["get_report_status"],
+        "argumentKeys": ["reportId"],
+        "widgets": ["ui://stockroom/sales-report.html"]
+      }
+    },
+    {
+      "id": "monthly-review-skill",
+      "persona": "sales manager",
+      "prompt": "Prepare our monthly sales review for last month.",
+      "expect": {
+        "tools": ["get_sales_dashboard"],
+        "alsoAcceptTools": ["list_orders"],
+        "intent": "sales_overview",
+        "skill": "monthly-sales-review",
+        "widgets": ["ui://stockroom/dashboard.html"]
+      }
+    }
+  ]
+}

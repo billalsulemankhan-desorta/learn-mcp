@@ -1,5 +1,5 @@
 {
-  "name": "learn-mcp-step-07",
+  "name": "learn-mcp-step-10",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -33,6 +33,9 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.10.3",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@cloudflare/workers-types": "^5.20261203.1",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "26.6.11",
@@ -40,6 +43,8 @@
     "better-sqlite3": "^13.2.0",
     "dotenv": "^16.5.0",
     "kysely": "^0.29.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tsx": "^4.20.5",
     "typescript": "7.0.2",
     "vitest": "5.1.2",

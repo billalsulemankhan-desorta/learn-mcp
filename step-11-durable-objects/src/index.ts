@@ -8,9 +8,10 @@ import type { SettingsCache } from "./settings-cache";
 import { resolveTenantContext } from "./tenant";
 import { acceptInvitationPage, consentPage, signInPage } from "./pages";
 import { createServer } from "./server";
+import { getUserState } from "./durable/user-state-client";
 
 export interface Env {
-  learn_mcp_step_07_auth: D1Database;
+  learn_mcp_step_11_auth: D1Database;
   // Per-company settings cache (org:<orgId>:settings).
   SETTINGS: KVNamespace;
   // Shared tier and enterprise tier each have their own Hyperdrive config.
@@ -18,6 +19,8 @@ export interface Env {
   HYPERDRIVE_ENTERPRISE?: { connectionString: string };
   // Local scripts and tests only; not used by the deployed Worker.
   DATABASE_URL?: string;
+  // Per-user Durable Object: draft orders and exact rate-limit counters.
+  USER_STATE: DurableObjectNamespace;
   // Wrangler secrets; local values live in .dev.vars (never committed).
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
@@ -53,7 +56,7 @@ export default {
 
     // Health check (no DB touch) so deploys are easy to verify.
     if (url.pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true, step: "07" }), {
+      return new Response(JSON.stringify({ ok: true, step: "11" }), {
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -103,7 +106,7 @@ export default {
       async (mcpRequest, claims) => {
         // One tenant context per request: company from the verified token,
         // role and tier re-read from D1, so removal or demotion applies now.
-        const resolution = await resolveTenantContext(env.learn_mcp_step_07_auth, claims);
+        const resolution = await resolveTenantContext(env.learn_mcp_step_11_auth, claims);
         if (!resolution.ok) {
           return jsonRpcError(`Forbidden: ${resolution.reason}`, 403);
         }
@@ -111,10 +114,12 @@ export default {
         const handler = createMcpHandler(() =>
           createServer({
             authCtx: resolution.ctx,
-            db: env.learn_mcp_step_07_auth,
+            db: env.learn_mcp_step_11_auth,
             databases,
             settingsCache,
             directory,
+            // Named org:<orgId>:user:<userId> from the verified context.
+            userState: getUserState(env, resolution.ctx),
           }),
         );
         return handler(mcpRequest, env, ctx);
@@ -125,3 +130,6 @@ export default {
     return protectedMcp(request);
   },
 };
+
+export { UserState } from "./durable/user-state";
+

@@ -1,10 +1,12 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { McpServer } from "@modelcontextprotocol/server";
+import { SkillsExtension } from "@modelcontextprotocol/server/ext/skills";
 import { z } from "zod";
 import type { CompanyDirectory } from "./company-directory";
 import type { SettingsCache } from "./settings-cache";
 import { databaseForTenant, type TenantDatabases } from "./db/router";
 import { isCompanyAdmin, type TenantContext } from "./tenant";
+import { readSettings } from "./company-settings";
 import { registerCompanySettingsResource } from "./resources/company-settings";
 import { registerWidgetResources } from "./widgets/resources";
 import { registerCompanyTools } from "./tools/company";
@@ -14,6 +16,11 @@ import { registerCompareDesigns } from "./tools/compare-designs";
 import { registerListOrders } from "./tools/list-orders";
 import { registerGetSalesSummary } from "./tools/get-sales-summary";
 import { registerCreateOrder } from "./tools/create-order";
+import { registerSearchSalesPolicy } from "./tools/search-sales-policy";
+import { registerFindProducts } from "./tools/find-products";
+import { registerAddPolicyDocument } from "./tools/add-policy-document";
+import { createTenantSkillSource, SKILLS_BASE_URI } from "./skills/tenant-skills";
+import type { EmbeddingEnv } from "./embeddings";
 import type { DbConfig } from "./db/queries";
 
 export interface ServerConfig {
@@ -23,6 +30,8 @@ export interface ServerConfig {
   databases: TenantDatabases;
   settingsCache: SettingsCache;
   directory: CompanyDirectory;
+  /** AI binding (or EMBEDDER=test) for pgvector search tools. */
+  embeddingEnv: EmbeddingEnv;
 }
 
 const memberSchema = z.object({
@@ -39,7 +48,7 @@ const memberOutput = z.object({
 
 export function createServer(config: ServerConfig): McpServer {
   const server = new McpServer({
-    name: "learn-mcp-step-07",
+    name: "learn-mcp-step-10",
     version: "1.0.0",
   });
 
@@ -56,6 +65,27 @@ export function createServer(config: ServerConfig): McpServer {
     orgId: config.authCtx.orgId,
   };
 
+  // Skills over MCP: the shared skill plus this company's own playbook skill.
+  // The source closes over the tenant context, so no URI or tool argument can
+  // pick another company, and caller-dependent results are cached privately.
+  const skills = new SkillsExtension({
+    source: createTenantSkillSource(config.authCtx, async () => {
+      const { settings } = await readSettings({
+        tenant: config.authCtx,
+        salesDb: db,
+        settingsCache: config.settingsCache,
+      });
+      return {
+        salesTarget: settings.sales_target,
+        productTerms: settings.product_terms,
+        signoffSteps: settings.signoff_steps,
+      };
+    }),
+    baseUri: SKILLS_BASE_URI,
+    cacheHint: { cacheScope: "private" },
+  });
+  skills.attach(server);
+
   // Read-only sales tools (fixed SQL only, scoped to org). No raw SQL from the model.
   registerDescribeSchema(server, db);
   registerAnswerBusinessQuestion(server, db);
@@ -64,6 +94,12 @@ export function createServer(config: ServerConfig): McpServer {
   registerGetSalesSummary(server, db);
   // The one write tool: validated, transactional, tenant-scoped.
   registerCreateOrder(server, db);
+
+  // pgvector tools: policy search, product search and policy ingestion.
+  // They are registered here so the deployed server actually exposes them.
+  registerSearchSalesPolicy(server, db, config.embeddingEnv);
+  registerFindProducts(server, db, config.embeddingEnv);
+  registerAddPolicyDocument(server, db, config.embeddingEnv, config.authCtx);
 
   // Company settings, members and switching (all tenant-scoped).
   registerCompanyTools(server, {

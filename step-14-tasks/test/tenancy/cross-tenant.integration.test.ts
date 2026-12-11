@@ -191,6 +191,10 @@ maybe("cross-tenant suite (real Postgres)", () => {
       databases,
       settingsCache: memorySettings,
       directory: unusedDirectory,
+      // This test only reads a resource; the background tools are not exercised.
+      importQueue: {} as never,
+      salesReport: {} as never,
+      userState: {} as never,
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new McpClient({ name: "tenancy-test", version: "1.0.0" });

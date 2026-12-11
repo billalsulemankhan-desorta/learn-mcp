@@ -10,7 +10,7 @@ import { acceptInvitationPage, consentPage, signInPage } from "./pages";
 import { createServer } from "./server";
 
 export interface Env {
-  learn_mcp_step_07_auth: D1Database;
+  learn_mcp_step_10_auth: D1Database;
   // Per-company settings cache (org:<orgId>:settings).
   SETTINGS: KVNamespace;
   // Shared tier and enterprise tier each have their own Hyperdrive config.
@@ -18,6 +18,10 @@ export interface Env {
   HYPERDRIVE_ENTERPRISE?: { connectionString: string };
   // Local scripts and tests only; not used by the deployed Worker.
   DATABASE_URL?: string;
+  // bge-m3 embeddings for the pgvector tools.
+  AI?: Ai;
+  // "test" selects the deterministic embedder in tests; unset means Workers AI.
+  EMBEDDER?: string;
   // Wrangler secrets; local values live in .dev.vars (never committed).
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
@@ -53,7 +57,7 @@ export default {
 
     // Health check (no DB touch) so deploys are easy to verify.
     if (url.pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true, step: "07" }), {
+      return new Response(JSON.stringify({ ok: true, step: "10" }), {
         headers: { "Content-Type": "application/json" },
       });
     }
@@ -103,7 +107,7 @@ export default {
       async (mcpRequest, claims) => {
         // One tenant context per request: company from the verified token,
         // role and tier re-read from D1, so removal or demotion applies now.
-        const resolution = await resolveTenantContext(env.learn_mcp_step_07_auth, claims);
+        const resolution = await resolveTenantContext(env.learn_mcp_step_10_auth, claims);
         if (!resolution.ok) {
           return jsonRpcError(`Forbidden: ${resolution.reason}`, 403);
         }
@@ -111,10 +115,11 @@ export default {
         const handler = createMcpHandler(() =>
           createServer({
             authCtx: resolution.ctx,
-            db: env.learn_mcp_step_07_auth,
+            db: env.learn_mcp_step_10_auth,
             databases,
             settingsCache,
             directory,
+            embeddingEnv: { AI: env.AI, EMBEDDER: env.EMBEDDER },
           }),
         );
         return handler(mcpRequest, env, ctx);

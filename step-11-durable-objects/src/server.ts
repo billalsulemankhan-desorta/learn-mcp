@@ -14,6 +14,8 @@ import { registerCompareDesigns } from "./tools/compare-designs";
 import { registerListOrders } from "./tools/list-orders";
 import { registerGetSalesSummary } from "./tools/get-sales-summary";
 import { registerCreateOrder } from "./tools/create-order";
+import { registerDraftTools } from "./tools/draft";
+import { makeWriteLimitCheck, type UserStateStub } from "./durable/user-state-client";
 import type { DbConfig } from "./db/queries";
 
 export interface ServerConfig {
@@ -23,6 +25,8 @@ export interface ServerConfig {
   databases: TenantDatabases;
   settingsCache: SettingsCache;
   directory: CompanyDirectory;
+  /** The signed-in user's Durable Object: draft orders and rate limits. */
+  userState: UserStateStub;
 }
 
 const memberSchema = z.object({
@@ -39,7 +43,7 @@ const memberOutput = z.object({
 
 export function createServer(config: ServerConfig): McpServer {
   const server = new McpServer({
-    name: "learn-mcp-step-07",
+    name: "learn-mcp-step-11",
     version: "1.0.0",
   });
 
@@ -64,6 +68,14 @@ export function createServer(config: ServerConfig): McpServer {
   registerGetSalesSummary(server, db);
   // The one write tool: validated, transactional, tenant-scoped.
   registerCreateOrder(server, db);
+
+  // Draft-order tools backed by the per-user Durable Object. The write limit
+  // is counted in that same object, so parallel calls cannot slip past it.
+  registerDraftTools(server, {
+    db,
+    userState: config.userState,
+    checkWriteLimit: makeWriteLimitCheck(config.userState),
+  });
 
   // Company settings, members and switching (all tenant-scoped).
   registerCompanyTools(server, {

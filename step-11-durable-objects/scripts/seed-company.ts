@@ -9,9 +9,9 @@ import path from "node:path";
  * Usage: npm run seed:company -- --org <your-org-id>
  *
  * Where to find <your-org-id>: it is the Better Auth organization id for the
- * company you sign in with. List your organizations from the step-07 D1 auth DB:
+ * company you sign in with. List your organizations from the step-11 D1 auth DB:
  *
- *   npx wrangler d1 execute learn-mcp-step-07-auth --remote \
+ *   npx wrangler d1 execute learn-mcp-step-11-auth --remote \
  *     --command "SELECT id, name, slug FROM organization;"
  *
  * Row-level security is forced on every table, so this script sets the company
@@ -34,8 +34,8 @@ async function main() {
       [
         "Usage: npm run seed:company -- --org <your-org-id>",
         "",
-        "Find your organization id in the step-07 D1 auth database:",
-        '  npx wrangler d1 execute learn-mcp-step-07-auth --remote --command "SELECT id, name, slug FROM organization;"',
+        "Find your organization id in the step-11 D1 auth database:",
+        '  npx wrangler d1 execute learn-mcp-step-11-auth --remote --command "SELECT id, name, slug FROM organization;"',
         "Pass the id of the company you want to see the demo sales data in.",
       ].join("\n"),
     );
@@ -195,3 +195,4 @@ main().catch((err) => {
   console.error("Seed failed:", err instanceof Error ? err.message : err);
   process.exit(1);
 });
+

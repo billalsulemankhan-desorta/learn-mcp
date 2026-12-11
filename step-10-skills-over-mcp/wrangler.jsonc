@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "learn-mcp-step-09",
+  "name": "learn-mcp-step-10",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-07",
   "alias": {
@@ -10,32 +10,32 @@
     {
       // Per-company settings cache, keyed org:<orgId>:settings.
       "binding": "SETTINGS",
-      "id": "a18ca3ea9e6e4397b53413a7f6aac6dc"
+      "id": "6f798ba56c3f43c88d932346b642c5c0"
     }
   ],
   "d1_databases": [
     {
-      "binding": "learn_mcp_step_09_auth",
-      "database_name": "learn-mcp-step-09-auth",
-      "database_id": "c4967fac-7e2f-4bbe-881f-07006d019298",
+      "binding": "learn_mcp_step_10_auth",
+      "database_name": "learn-mcp-step-10-auth",
+      "database_id": "17f32094-68c7-4213-93c7-cde3cc61dbdf",
       "migrations_dir": "db/d1"
     }
   ],
   // Shared tier: one Hyperdrive config in front of the shared Neon database.
   // Enterprise tier: its own Hyperdrive config in front of its own Neon database.
   // Create both, then replace the ids below (see NOTES.md):
-  //   npx wrangler hyperdrive create learn-mcp-step-09-shared --connection-string "<shared app_connector string>" --caching-disabled
-  //   npx wrangler hyperdrive create learn-mcp-step-09-enterprise --connection-string "<enterprise app_connector string>" --caching-disabled
+  //   npx wrangler hyperdrive create learn-mcp-step-10-shared --connection-string "<shared app_connector string>" --caching-disabled
+  //   npx wrangler hyperdrive create learn-mcp-step-10-enterprise --connection-string "<enterprise app_connector string>" --caching-disabled
   // Query caching MUST stay off: a cached answer does not see the per-request
   // company setting and could hand one company another company's rows.
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000"
+      "id": "aea433c4c3384a898b820ed77311246e"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "11111111111111111111111111111111"
+      "id": "f356b0e290ff469bbfc5669aa505d31a"
     }
   ],
   // bge-m3 embeddings (1,024 dimensions) for passages, products and questions.
@@ -46,3 +46,4 @@
     "enabled": true
   }
 }
+

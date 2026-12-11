@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "learn-mcp-step-12",
+  "name": "learn-mcp-step-13",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-07",
   "alias": {
@@ -10,14 +10,14 @@
     {
       // Per-company settings cache, keyed org:<orgId>:settings.
       "binding": "SETTINGS",
-      "id": "90d4d1bb0548489eb32ed5ac47138838"
+      "id": "96efd9f7c7d540f5a0288928b9821367"
     }
   ],
   "d1_databases": [
     {
-      "binding": "learn_mcp_step_12_auth",
-      "database_name": "learn-mcp-step-12-auth",
-      "database_id": "645e5532-b7ad-49f8-9f90-1f69456e8df2",
+      "binding": "learn_mcp_step_13_auth",
+      "database_name": "learn-mcp-step-13-auth",
+      "database_id": "93b41673-0bd1-40ae-82bb-6010ab50fef7",
       "migrations_dir": "db/d1"
     }
   ],
@@ -31,11 +31,12 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000"
+      // Shared Neon database, reused from step 10/11/12 (same account resources).
+      "id": "aea433c4c3384a898b820ed77311246e"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "11111111111111111111111111111111"
+      "id": "f356b0e290ff469bbfc5669aa505d31a"
     }
   ],
   // Per-user draft orders and exact rate-limit counters.
@@ -55,28 +56,28 @@
   ],
   // The import queue: this Worker is both producer and consumer.
   // Create both queues first (see NOTES.md):
-  //   npx wrangler queues create learn-mcp-step-12-order-imports
-  //   npx wrangler queues create learn-mcp-step-12-order-imports-dlq
+  //   npx wrangler queues create learn-mcp-step-13-order-imports
+  //   npx wrangler queues create learn-mcp-step-13-order-imports-dlq
   "queues": {
     "producers": [
       {
         "binding": "IMPORT_QUEUE",
-        "queue": "learn-mcp-step-12-order-imports"
+        "queue": "learn-mcp-step-13-order-imports"
       }
     ],
     "consumers": [
       {
         // One message is one batch of up to 50 CSV rows.
-        "queue": "learn-mcp-step-12-order-imports",
+        "queue": "learn-mcp-step-13-order-imports",
         "max_batch_size": 10,
         "max_batch_timeout": 5,
         "max_retries": 3,
-        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+        "dead_letter_queue": "learn-mcp-step-13-order-imports-dlq"
       },
       {
         // A consumer for the DLQ, so an import whose messages ran out of
         // retries still finishes (marked failed) instead of waiting forever.
-        "queue": "learn-mcp-step-12-order-imports-dlq",
+        "queue": "learn-mcp-step-13-order-imports-dlq",
         "max_batch_size": 10,
         "max_retries": 1
       }

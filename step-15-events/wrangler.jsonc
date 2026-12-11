@@ -1,0 +1,116 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-15",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-09",
+  "alias": {
+    "zod/v4": "zod"
+  },
+  "kv_namespaces": [
+    {
+      // Per-company settings cache, keyed org:<orgId>:settings.
+      "binding": "SETTINGS",
+      "id": "d3b2a2e18a4345b788173c6154d3cf77"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "learn_mcp_step_15_auth",
+      "database_name": "learn-mcp-step-15-auth",
+      "database_id": "68abed14-7507-4ec3-b9ad-f522d63498fd",
+      "migrations_dir": "db/d1"
+    }
+  ],
+  // Shared tier: one Hyperdrive config in front of the shared Neon database.
+  // Enterprise tier: its own Hyperdrive config in front of its own Neon database.
+  // These reuse the step 14 Hyperdrive configs (learn-mcp-step-14-shared and
+  // learn-mcp-step-14-enterprise), so step 15 reads the same Neon databases.
+  // Query caching MUST stay off: a cached answer does not see the per-request
+  // company setting and could hand one company another company's rows.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "aea433c4c3384a898b820ed77311246e"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "f356b0e290ff469bbfc5669aa505d31a"
+    }
+  ],
+  // Per-user draft orders and exact rate-limit counters.
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    }
+  ],
+  // The import queue: this Worker is both producer and consumer.
+  "queues": {
+    "producers": [
+      {
+        "binding": "IMPORT_QUEUE",
+        "queue": "learn-mcp-step-15-order-imports"
+      },
+      {
+        // Business events written to the outbox by create_order.
+        "binding": "EVENT_QUEUE",
+        "queue": "learn-mcp-step-15-events"
+      }
+    ],
+    "consumers": [
+      {
+        // One message is one batch of up to 50 CSV rows.
+        "queue": "learn-mcp-step-15-order-imports",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-15-order-imports-dlq"
+      },
+      {
+        // A consumer for the DLQ, so an import whose messages ran out of
+        // retries still finishes (marked failed) instead of waiting forever.
+        "queue": "learn-mcp-step-15-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_retries": 1
+      },
+      {
+        // Event fan-out: slow webhooks never block the tool that wrote the event.
+        "queue": "learn-mcp-step-15-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-15-events-dlq"
+      },
+      {
+        // Give up on an event after repeated webhook failures, and say so.
+        "queue": "learn-mcp-step-15-events-dlq",
+        "max_batch_size": 10,
+        "max_retries": 1
+      }
+    ]
+  },
+  // Year-end sales report jobs: durable steps, a wait for approval, a status to check.
+  "workflows": [
+    {
+      "name": "learn-mcp-step-15-sales-report",
+      "binding": "SALES_REPORT",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  // bge-m3 embeddings (1,024 dimensions) for passages, products and questions.
+  "ai": {
+    "binding": "AI"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
+

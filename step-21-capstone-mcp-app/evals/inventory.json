@@ -1,0 +1,210 @@
+{
+  "about": "20 realistic prompts for Stockroom Inventory's screens. Each one names the tool a good answer starts with (alsoAcceptTools lists equally good ones), the dashboard intent when that tool is get_inventory_dashboard, and the widget(s) that should render. The manual pass in Claude and ChatGPT is recorded in inventory-results.md.",
+  "prompts": [
+    {
+      "id": "health-overview",
+      "persona": "manager",
+      "prompt": "How is our stock looking overall?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "intent": "stock_health",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "health-low-count",
+      "persona": "manager",
+      "prompt": "How many products are low or out of stock?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "alsoAcceptTools": ["get_stock_levels"],
+        "intent": "stock_health",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "reorder-week",
+      "persona": "manager",
+      "prompt": "What do we need to reorder this week?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "alsoAcceptTools": ["get_reorder_suggestions"],
+        "intent": "reorder_queue",
+        "skill": "weekly-reorder-review",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "reorder-one-supplier",
+      "persona": "manager",
+      "prompt": "What should I reorder from supplier 1?",
+      "expect": {
+        "tools": ["get_reorder_suggestions"],
+        "argumentKeys": ["supplierId"],
+        "widgets": ["ui://stockroom/reorder-form.html"]
+      }
+    },
+    {
+      "id": "pipeline-open",
+      "persona": "manager",
+      "prompt": "What purchase orders are open right now?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "alsoAcceptTools": ["list_purchase_orders"],
+        "intent": "po_pipeline",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "pipeline-value",
+      "persona": "owner",
+      "prompt": "What are our open purchase orders worth?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "intent": "po_pipeline",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "value-category",
+      "persona": "manager",
+      "prompt": "How much stock value do we hold by category?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "intent": "stock_value",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "value-margin",
+      "persona": "owner",
+      "prompt": "What is our stock worth at sale price versus cost?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "intent": "stock_value",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "trend-fortnight",
+      "persona": "manager",
+      "prompt": "How much stock moved in and out in the last two weeks?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "intent": "movement_trend",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "trend-received-vs-sold",
+      "persona": "stockroom staff",
+      "prompt": "Are we receiving more than we sell lately?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "intent": "movement_trend",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "supplier-rank",
+      "persona": "manager",
+      "prompt": "Which supplier do we buy the most from?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "alsoAcceptTools": ["list_suppliers"],
+        "intent": "supplier_performance",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "supplier-open-orders",
+      "persona": "manager",
+      "prompt": "How many open purchase orders does each supplier have?",
+      "expect": {
+        "tools": ["get_inventory_dashboard"],
+        "alsoAcceptTools": ["list_suppliers"],
+        "intent": "supplier_performance",
+        "widgets": ["ui://stockroom/inventory-dashboard.html"]
+      }
+    },
+    {
+      "id": "stock-list",
+      "persona": "stockroom staff",
+      "prompt": "Show me the stock table for rice.",
+      "expect": {
+        "tools": ["get_stock_levels"],
+        "argumentKeys": ["search"],
+        "widgets": ["ui://stockroom/stock-table.html"]
+      }
+    },
+    {
+      "id": "stock-low-list",
+      "persona": "stockroom staff",
+      "prompt": "List everything at or below its reorder point.",
+      "expect": {
+        "tools": ["get_stock_levels"],
+        "argumentKeys": ["lowOnly"],
+        "widgets": ["ui://stockroom/stock-table.html"]
+      }
+    },
+    {
+      "id": "po-card",
+      "persona": "manager",
+      "prompt": "Show me purchase order PO-2026-0001.",
+      "expect": {
+        "tools": ["get_purchase_order"],
+        "argumentKeys": ["poId"],
+        "widgets": ["ui://stockroom/purchase-order-card.html"]
+      }
+    },
+    {
+      "id": "po-card-status",
+      "persona": "stockroom staff",
+      "prompt": "Has PO-2026-0001 been received yet? Open it.",
+      "expect": {
+        "tools": ["get_purchase_order"],
+        "argumentKeys": ["poId"],
+        "widgets": ["ui://stockroom/purchase-order-card.html"]
+      }
+    },
+    {
+      "id": "draft-view",
+      "persona": "manager",
+      "prompt": "What is in my purchase-order draft right now?",
+      "expect": {
+        "tools": ["view_po_draft"],
+        "widgets": ["ui://stockroom/po-draft.html"]
+      }
+    },
+    {
+      "id": "draft-add",
+      "persona": "manager",
+      "prompt": "Add 5 units of product 2 to my PO draft.",
+      "expect": {
+        "tools": ["add_to_po_draft"],
+        "argumentKeys": ["productId", "quantity"],
+        "widgets": ["ui://stockroom/po-draft.html"]
+      }
+    },
+    {
+      "id": "import-status",
+      "persona": "manager",
+      "prompt": "Did my supplier price list import finish?",
+      "expect": {
+        "tools": ["get_import_status"],
+        "widgets": ["ui://stockroom/import-status.html"]
+      }
+    },
+    {
+      "id": "weekly-review-skill",
+      "persona": "manager",
+      "prompt": "Prepare the weekly reorder review for our company.",
+      "expect": {
+        "tools": ["get_reorder_suggestions"],
+        "alsoAcceptTools": ["get_inventory_dashboard"],
+        "skill": "weekly-reorder-review",
+        "widgets": ["ui://stockroom/reorder-form.html"]
+      }
+    }
+  ]
+}

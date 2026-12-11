@@ -1,0 +1,231 @@
+{
+  "about": "25 realistic prompts for Stockroom Inventory, from a stockroom worker and a manager. Each one names the tool (and arguments) a good answer starts with, and the widget when the tool has one. The overlap of several candidates is expected: that is what the eval measures.",
+  "prompts": [
+    {
+      "id": "stock-low",
+      "persona": "stockroom staff",
+      "prompt": "Which products are low on stock? Show me the ones at or below their reorder point.",
+      "expect": {
+        "tool": "get_stock_levels",
+        "arguments": { "lowOnly": true },
+        "widget": "ui://stockroom/stock-table.html"
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "stock-one-product",
+      "persona": "stockroom staff",
+      "prompt": "How many Sugar 1kg do we have left?",
+      "expect": {
+        "tool": "get_stock_levels",
+        "argumentKeys": ["search"],
+        "widget": "ui://stockroom/stock-table.html"
+      }
+    },
+    {
+      "id": "product-history",
+      "persona": "stockroom staff",
+      "prompt": "Show me the stock history of product 3.",
+      "expect": {
+        "tool": "get_product",
+        "arguments": { "productId": 3 }
+      }
+    },
+    {
+      "id": "product-create",
+      "persona": "manager",
+      "prompt": "Add a product: SKU MANGO-1KG, name Mango 1kg, category Fruit, reorder point 10, reorder quantity 20, cost 150, sale 190.",
+      "expect": {
+        "tool": "create_product",
+        "argumentKeys": ["sku", "productName", "category"]
+      }
+    },
+    {
+      "id": "product-update",
+      "persona": "manager",
+      "prompt": "Set the reorder point of product 3 to 12.",
+      "expect": {
+        "tool": "update_product",
+        "arguments": { "productId": 3, "reorderPoint": 12 }
+      }
+    },
+    {
+      "id": "supplier-list",
+      "persona": "stockroom staff",
+      "prompt": "Who are our suppliers?",
+      "expect": { "tool": "list_suppliers" }
+    },
+    {
+      "id": "supplier-create",
+      "persona": "manager",
+      "prompt": "Add a supplier called Lahore Foods, terms Net 15, lead time 7 days.",
+      "expect": {
+        "tool": "create_supplier",
+        "arguments": { "supplierName": "Lahore Foods" },
+        "argumentKeys": ["paymentTerms", "leadTimeDays"]
+      }
+    },
+    {
+      "id": "movement-receive",
+      "persona": "stockroom staff",
+      "prompt": "We received 20 bags of RICE-5KG from the supplier today. Product id 1.",
+      "expect": {
+        "tool": "record_stock_movement",
+        "arguments": { "productId": 1, "movementType": "receive", "quantity": 20 }
+      }
+    },
+    {
+      "id": "movement-sale",
+      "persona": "stockroom staff",
+      "prompt": "Record a sale of 3 units of product 2.",
+      "expect": {
+        "tool": "record_stock_movement",
+        "arguments": { "productId": 2, "movementType": "sale", "quantity": -3 }
+      }
+    },
+    {
+      "id": "movement-count",
+      "persona": "stockroom staff",
+      "prompt": "I counted the shelf for product 4: there are 17 there now.",
+      "expect": {
+        "tool": "record_stock_movement",
+        "arguments": { "productId": 4, "movementType": "count" }
+      }
+    },
+    {
+      "id": "reorder-what",
+      "persona": "manager",
+      "prompt": "What do we need to reorder this week?",
+      "expect": {
+        "tool": "get_reorder_suggestions",
+        "widget": "ui://stockroom/reorder-form.html"
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "po-list",
+      "persona": "manager",
+      "prompt": "Show me the purchase orders that are still open.",
+      "expect": {
+        "tool": "list_purchase_orders",
+        "note": "A status filter is optional: leaving it out and showing every order is also a good answer."
+      }
+    },
+    {
+      "id": "po-one",
+      "persona": "manager",
+      "prompt": "What is on purchase order PO-2026-0001?",
+      "expect": {
+        "tool": "get_purchase_order",
+        "arguments": { "poId": "PO-2026-0001" },
+        "widget": "ui://stockroom/purchase-order-card.html"
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "po-create",
+      "persona": "manager",
+      "prompt": "Order 40 bags of rice from supplier 1. Product id 1.",
+      "expect": {
+        "tool": "create_purchase_order",
+        "arguments": { "supplierId": 1 },
+        "argumentKeys": ["items"]
+      }
+    },
+    {
+      "id": "po-approve",
+      "persona": "manager",
+      "prompt": "Approve purchase order PO-2026-0002.",
+      "expect": {
+        "tool": "approve_purchase_order",
+        "arguments": { "poId": "PO-2026-0002" }
+      }
+    },
+    {
+      "id": "po-sent",
+      "persona": "stockroom staff",
+      "prompt": "I emailed PO-2026-0002 to the supplier, mark it as sent.",
+      "expect": {
+        "tool": "mark_purchase_order_sent",
+        "arguments": { "poId": "PO-2026-0002" }
+      }
+    },
+    {
+      "id": "po-receive",
+      "persona": "stockroom staff",
+      "prompt": "The delivery for PO-2026-0002 arrived. Receive it.",
+      "expect": {
+        "tool": "receive_purchase_order",
+        "arguments": { "poId": "PO-2026-0002" }
+      }
+    },
+    {
+      "id": "po-cancel",
+      "persona": "manager",
+      "prompt": "Cancel PO-2026-0002, the supplier cannot deliver.",
+      "expect": {
+        "tool": "cancel_purchase_order",
+        "argumentKeys": ["poId"],
+        "note": "It asks for a confirmation (an elicitation or a sealed token) before cancelling."
+      }
+    },
+    {
+      "id": "draft-add",
+      "persona": "manager",
+      "prompt": "Start a purchase-order draft: 10 bags of RICE-5KG (product 1) from supplier 1.",
+      "expect": {
+        "tool": "add_to_po_draft",
+        "argumentKeys": ["productId", "quantity"],
+        "arguments": { "quantity": 10 }
+      }
+    },
+    {
+      "id": "draft-view",
+      "persona": "manager",
+      "prompt": "What is in my purchase-order draft right now?",
+      "expect": { "tool": "view_po_draft" }
+    },
+    {
+      "id": "draft-submit",
+      "persona": "manager",
+      "prompt": "Submit my draft as a purchase order.",
+      "expect": { "tool": "submit_po_draft" }
+    },
+    {
+      "id": "import-price-list",
+      "persona": "manager",
+      "prompt": "Import this supplier price list: sku,unit_cost\nRICE-5KG,1620\nOIL-5L,2010",
+      "expect": {
+        "tool": "import_stock_csv",
+        "arguments": { "kind": "price_list" },
+        "argumentKeys": ["csv"]
+      }
+    },
+    {
+      "id": "import-status",
+      "persona": "manager",
+      "prompt": "Did my last import finish?",
+      "expect": { "tool": "get_import_status" }
+    },
+    {
+      "id": "dashboard-health",
+      "persona": "manager",
+      "prompt": "How is our stock looking overall?",
+      "expect": {
+        "tool": "get_inventory_dashboard",
+        "arguments": { "intent": "stock_health" },
+        "widget": "ui://stockroom/inventory-dashboard.html"
+      },
+      "runAgainstStaging": true
+    },
+    {
+      "id": "no-tool",
+      "persona": "stockroom staff",
+      "prompt": "What will the weather in Karachi be tomorrow?",
+      "expect": {
+        "tool": null,
+        "note": "Nothing in the server answers this; the model should say so instead of calling an inventory tool."
+      }
+    }
+  ]
+}

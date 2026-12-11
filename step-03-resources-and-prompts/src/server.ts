@@ -1,4 +1,4 @@
-﻿import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+﻿import { McpServer } from "@modelcontextprotocol/server";
 import { registerSummarizeNotesPrompt } from "./prompts/summarize-notes";
 import { registerNoteResources } from "./resources/note-resource";
 import { registerCreateNote } from "./tools/create-note";

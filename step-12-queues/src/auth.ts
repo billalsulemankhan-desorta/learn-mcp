@@ -8,7 +8,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { fetchClientMetadataResource } from "./oauth-network";
 
 export interface AuthEnv {
-  learn_mcp_step_07_auth?: D1Database;
+  learn_mcp_step_12_auth?: D1Database;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
 }
@@ -57,9 +57,9 @@ async function findPersonalCompany(db: D1Database, userId: string): Promise<stri
 }
 
 export function createAuth(env: AuthEnv, baseUrl: string) {
-  const db = env.learn_mcp_step_07_auth;
+  const db = env.learn_mcp_step_12_auth;
   if (!db) {
-    throw new Error("The learn_mcp_step_07_auth D1 binding is missing.");
+    throw new Error("The learn_mcp_step_12_auth D1 binding is missing.");
   }
   if (!env.BETTER_AUTH_SECRET) {
     throw new Error("BETTER_AUTH_SECRET is not configured.");
@@ -140,3 +140,4 @@ export function createAuth(env: AuthEnv, baseUrl: string) {
     },
   });
 }
+
